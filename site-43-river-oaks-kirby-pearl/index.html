@@ -1948,7 +1948,80 @@ body.page-shiplap .hero .eyebrow,body.page-dunegrass .hero .eyebrow{color:#fff;t
 .vct-b{width:100%;margin-top:14px;padding:15px;border:0;border-radius:var(--r,0);background:var(--accent,#8a7);color:var(--dark,#111);font:inherit;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem;cursor:pointer}.vct-b:disabled{opacity:.45;cursor:not-allowed}
 .vct-x{position:absolute;right:10px;top:10px;width:38px;height:38px;border:0;background:transparent;color:inherit;font-size:1.5rem;cursor:pointer}.vct-n{font-size:.72rem;opacity:.6;margin:10px 0 0;text-align:center}
 .vct-ok{text-align:center;padding:20px 0}.vct-ok i{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--accent,#8a7);color:var(--dark,#111);font-style:normal;font-size:1.5rem;margin-bottom:12px}
-#contact .big,#contact .big *{cursor:pointer}</style><style id="vsh-mhead-43">@media(max-width:600px){nav.hd5-conc .po{display:none!important}nav.hd5-conc .lg5-pearl>span{white-space:nowrap;font-size:.7rem;letter-spacing:.22em}nav.hd5-conc{gap:14px}}</style><style id="vsh-btn-center">.btn,button.btn,a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center}.hc-val .btn{padding-left:1.2em!important;padding-right:1.2em!important}</style><style id="vsh-misc-fix">.toast{pointer-events:none}.toast.show{pointer-events:auto}.hv-inset>.vsh-ie-cta,.panel>.vsh-ie-cta{align-self:flex-start;width:max-content;max-width:calc(100% - 4vw)}.hv-inset>.vsh-ie-cta{margin:18px 2vw 30px}</style><style id="no-oval">@media(min-width:761px){.ls5-oval .ov:nth-child(4),.ls5-oval .ov:nth-child(5){margin:0!important;transform:translateX(50%)}.ls5-oval .ov:nth-child(5){transform:translateX(-50%)}}.ls5-oval .fr{padding:0!important;border-radius:2px!important;background:none!important;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 26px 40px -24px rgba(0,0,0,.6)!important}.ls5-oval .ph{aspect-ratio:4/5;border-radius:2px!important;box-shadow:none!important}.ls5-oval .ph img{border-radius:0!important}</style></head>
+#contact .big,#contact .big *{cursor:pointer}</style><style id="vsh-mhead-43">@media(max-width:600px){nav.hd5-conc .po{display:none!important}nav.hd5-conc .lg5-pearl>span{white-space:nowrap;font-size:.7rem;letter-spacing:.22em}nav.hd5-conc{gap:14px}}</style><style id="vsh-btn-center">.btn,button.btn,a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center}.hc-val .btn{padding-left:1.2em!important;padding-right:1.2em!important}</style><style id="vsh-misc-fix">.toast{pointer-events:none}.toast.show{pointer-events:auto}.hv-inset>.vsh-ie-cta,.panel>.vsh-ie-cta{align-self:flex-start;width:max-content;max-width:calc(100% - 4vw)}.hv-inset>.vsh-ie-cta{margin:18px 2vw 30px}</style><style id="no-oval">@media(min-width:761px){.ls5-oval .ov:nth-child(4),.ls5-oval .ov:nth-child(5){margin:0!important;transform:translateX(50%)}.ls5-oval .ov:nth-child(5){transform:translateX(-50%)}}.ls5-oval .fr{padding:0!important;border-radius:2px!important;background:none!important;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 26px 40px -24px rgba(0,0,0,.6)!important}.ls5-oval .ph{aspect-ratio:4/5;border-radius:2px!important;box-shadow:none!important}.ls5-oval .ph img{border-radius:0!important}</style><style id="vsh-hv5-ko-mobile-stack">
+@media (max-width: 980px) {
+  .hv5-ko {
+    display: grid !important;
+    grid-template-rows: minmax(calc(5.5rem + 72px), 1fr) auto;
+    min-height: 100svh;
+    min-height: 100dvh;
+  }
+  .hv5-ko .vid {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .hv5-ko .ko {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    position: relative !important;
+    inset: auto !important;
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    display: grid !important;
+    grid-template-rows: subgrid;
+    align-items: stretch;
+    justify-content: stretch;
+    overflow: hidden;
+  }
+  .hv5-ko .ko span {
+    grid-row: 1;
+    place-self: center;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    padding: 88px 5vw 16px;
+    margin: 0;
+    transform: none !important;
+    font-size: clamp(2.75rem, min(24vw, 16svh), 5.5rem) !important;
+    line-height: 0.86;
+    letter-spacing: -0.04em;
+    white-space: normal !important;
+    text-align: center;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .hv5-ko .inner {
+    grid-row: 2;
+    grid-column: 1;
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: 3;
+    width: auto;
+    max-width: none;
+    margin: 0 5vw 4.5vh;
+    padding: 0;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    align-items: start;
+  }
+  .hv5-ko .inner > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 981px) {
+  .hv5-ko .ko span {
+    transform: translateY(min(-9vh, -80px));
+  }
+}
+</style>
+</head>
 <body data-hs="nat-plain" class="page-knockout nav-x fam-deco mo-scale shape-sharp case-upper hdr-concierge bt-gildframe eb-monoline chat-pearl s-43">
 <a class="skip" href="#main">Skip to content</a>
 <nav class="nav hd hd5-conc" aria-label="Primary"><button class="mn" data-menu aria-label="Open menu"><i></i><i></i>Menu</button><a class="logo lgk-pearlmono" href="#top" aria-label="Kirby Pearl Estates home"><span class="lg5-pearl"><i><svg viewBox="0 0 44 44" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.2"><ellipse cx="22" cy="22" rx="20" ry="20"/><ellipse cx="22" cy="22" rx="16" ry="16" stroke-dasharray="1 2.5"/></svg><em>KP</em></i><span>KIRBY PEARL ESTATES</span></span></a><a class="po" href="#contact">Private office</a></nav>

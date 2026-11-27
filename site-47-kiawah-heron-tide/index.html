@@ -1909,7 +1909,80 @@ body.page-shiplap .hero .eyebrow,body.page-dunegrass .hero .eyebrow{color:#fff;t
 .msg.lfo button{font:inherit;font-size:.74rem;padding:.55em .95em;border-radius:999px;border:1px solid var(--accent);background:transparent;color:inherit;cursor:pointer}
 .msg.lfo button:hover{background:var(--accent);color:var(--lfon,#111)}
 .msg.lfc{border:1px solid var(--accent)!important}.msg .lfx{display:block;font-size:1.25rem;color:var(--accent);margin:4px 0}.msg .lfb{filter:blur(7px);user-select:none}.msg .lfx{transition:filter .8s}
-</style><style>img[src="media/agent.jpg"]{border-radius:50%/42%}</style></head>
+</style><style>img[src="media/agent.jpg"]{border-radius:50%/42%}</style><style id="vsh-hv5-ko-mobile-stack">
+@media (max-width: 980px) {
+  .hv5-ko {
+    display: grid !important;
+    grid-template-rows: minmax(calc(5.5rem + 72px), 1fr) auto;
+    min-height: 100svh;
+    min-height: 100dvh;
+  }
+  .hv5-ko .vid {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .hv5-ko .ko {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    position: relative !important;
+    inset: auto !important;
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    display: grid !important;
+    grid-template-rows: subgrid;
+    align-items: stretch;
+    justify-content: stretch;
+    overflow: hidden;
+  }
+  .hv5-ko .ko span {
+    grid-row: 1;
+    place-self: center;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    padding: 88px 5vw 16px;
+    margin: 0;
+    transform: none !important;
+    font-size: clamp(2.75rem, min(24vw, 16svh), 5.5rem) !important;
+    line-height: 0.86;
+    letter-spacing: -0.04em;
+    white-space: normal !important;
+    text-align: center;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .hv5-ko .inner {
+    grid-row: 2;
+    grid-column: 1;
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: 3;
+    width: auto;
+    max-width: none;
+    margin: 0 5vw 4.5vh;
+    padding: 0;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    align-items: start;
+  }
+  .hv5-ko .inner > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 981px) {
+  .hv5-ko .ko span {
+    transform: translateY(min(-9vh, -80px));
+  }
+}
+</style>
+</head>
 <body data-hs="warm-oval" class="page-dunegrass nav-x fam-airy mo-blur shape-round case-none hdr-marsh bt-oyster eb-heron chat-heronc s-47">
 <a class="skip" href="#main">Skip to content</a>
 <nav class="nav hd hd5-marsh" aria-label="Primary"><div class="gw" aria-hidden="true"><svg viewBox="0 0 120 60" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M10 60C12 40 8 20 4 6M18 60c0-18 6-34 14-46M26 60c-2-16-8-28-16-36M40 60c2-20 0-36-6-52M48 60c4-14 12-24 22-30M60 60c-2-22 4-40 10-54M72 60c-4-16-12-26-22-32M84 60c2-18 10-32 18-42M96 60c-2-20-8-34-14-46M108 60c4-14 6-30 2-48M116 60c-2-10-6-18-12-24"/><path d="M4 6l-2 6 5-3zM32 14l1 6 4-4zM70 6l-1 6 5-3zM102 18l0 6 4-4zM110 12l-3 5 5-1z" fill="currentColor"/></svg></div><a class="logo lgk-heron" href="#top" aria-label="Heron &amp; Tide home"><span class="lg5-heron"><svg viewBox="0 0 44 44" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 4c-4 0-6 3-5 6 1 4 4 6 2 11-2 6-11 8-15 13"/><path d="M30 4l10 2-9 1"/><path d="M12 34c5 0 12-3 14-9M20 32l-2 10M24 30l1 12"/></svg><span>Heron &amp; Tide</span></span></a><div class="links"><a href="#listings">Homes</a><a href="#about">About</a><a href="#neighborhoods">Areas</a><a href="#valuation">Valuation</a><a href="#contact">Contact</a></div><a class="cl" href="#contact">Plan a visit</a><button class="tg tg5-marsh" data-menu aria-label="Open menu"><i></i><i></i><i></i></button></nav>
