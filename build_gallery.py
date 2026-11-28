@@ -53,7 +53,10 @@ dict(
     place="Widescreen flythrough", state="CA"),
 dict(
     slug="site-71-coastal-agent", num="71", brand="The Moreno Group",
-    place="Newport Beach, California", state="CA")]
+    place="Newport Beach, California", state="CA"),
+dict(
+    slug="site-72-ben-getman", num="72", brand="Ben Getman",
+    place="Upper East Side, New York", state="NY")]
 seen = {s["slug"] for s in sites}
 for s in STATIC:
     if not (DST / s["slug"] / "index.html").exists():
