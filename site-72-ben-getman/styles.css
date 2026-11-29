@@ -70,6 +70,9 @@ img{display:block;max-width:100%}
 .rq.l{font-size:clamp(22px,2.4vw,34px);line-height:1.4;max-width:34ch}
 .rq.xl{font-size:clamp(34px,5vw,76px);line-height:1.12;max-width:18ch}
 .rq.m{font-size:clamp(17px,1.55vw,23px)}
+.credit{font:500 clamp(22px,2.6vw,40px)/1.2 var(--sans);letter-spacing:-.02em;color:var(--paper)}.credit a{border-bottom:1px solid rgba(255,255,255,.6);padding-bottom:6px}
+.credit-f{margin-top:22px;font-size:13px}.credit-f a{color:var(--paper);border-bottom:1px solid rgba(255,255,255,.5)}
+.allrev .ar{max-width:880px;margin:0 0 64px;position:relative}.allrev .ar:before{content:"";position:absolute;inset:-12% -10%;z-index:-1;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,0))}
 .rq .c{opacity:.7}
 .who{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:26px;font:500 12px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .who b{color:var(--paper);font-weight:600}
@@ -90,7 +93,6 @@ img{display:block;max-width:100%}
  .stats{grid-template-columns:1fr;border-top:0}.stats div,.stats div+div{padding:16px 0;border-left:0;border-top:1px solid var(--line)}
  .hl{grid-template-columns:1fr;row-gap:4px;padding:13px 0}.hp{grid-row:auto;font-size:28px}.ha{font-size:15.5px}.hm{font-size:12.5px}
  .nb li{font-size:clamp(34px,10vw,48px)}
- .rq.m{font-size:16.5px;line-height:1.55}.rq.l{font-size:21px}.rq.xl{font-size:40px}
  .cl a,.cl p{font-size:16px;padding:11px 0}.cl span{width:58px}
  .b-contact .big{font-size:25px}.b-contact .cta{margin-top:20px}
 }
