@@ -70,7 +70,9 @@ HEAD = lambda title, desc, pre: f'''<!doctype html><html lang="en"><head><meta c
 <meta property="og:image" content="{pre}media/poster.jpg">
 <link rel="icon" href="{pre}media/icon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{pre}styles.css"></head>'''
+<link rel="stylesheet" href="{pre}styles.css">
+'''+FB+'''
+</head>'''
 
 NAV = lambda pre: f'''<header class="nav"><a class="brand" href="{pre}index.html#top" aria-label="Ben Getman, FIND Real Estate">{LOGO}<span class="bn">Ben Getman</span></a>
 <nav class="links"><a href="{pre}index.html#homes">Homes</a><a href="{pre}index.html#areas">Neighborhoods</a><a href="{pre}index.html#reviews">Reviews</a><a href="{pre}index.html#contact">Contact</a></nav>
@@ -81,6 +83,7 @@ FOOT = lambda pre: f'''<footer class="foot"><div class="f-logo">{LOGO}</div>
 <div><b>Office</b><span>{OFFICE}</span></div><div><b>Reach Ben</b><a href="tel:{TEL}">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
 <p class="legal">Equal Housing Opportunity. FIND Real Estate supports the Fair Housing Act. Sales and listing details come from public sources (FIND Real Estate, Zillow, RealtyHop, MyStateMLS) and are deemed reliable but not guaranteed. Atmospheric film and imagery are for mood and do not depict a specific listing. Concept site by VSH Media.</p></footer>'''
 
+FB = open(D / 'feedbucket.html').read()
 CHAT = lambda pre: f'''<script>window.BEN_PRE="{pre}"</script><script src="{pre}chat.js" defer></script>'''
 
 def index():
@@ -96,7 +99,6 @@ def index():
     return HEAD("Ben Getman | Manhattan Real Estate | FIND Real Estate", "Ben Getman, Licensed Associate Real Estate Broker with FIND Real Estate. Upper East Side sales and rentals, one building at a time. 14 five-star client reviews.", "") + f'''
 <body class="home"><script type="application/ld+json">{json.dumps(ld)}</script>
 <div class="stage" aria-hidden="true"><canvas id="film"></canvas><img class="poster" id="poster" src="media/poster.jpg" alt=""><div class="scrim"></div><div class="grain"></div></div>
-<div class="ben" id="ben" aria-hidden="true"><img id="benimg" src="media/ben-cutout.webp" srcset="media/ben-cutout.webp 400w, media/ben-cutout@2x.webp 799w" sizes="(max-width:640px) 80vw, 50vw" width="799" height="786" alt="" fetchpriority="high"><canvas id="benfx"></canvas><canvas id="bendust"></canvas></div>
 <div class="meter" aria-hidden="true"><i id="meterbar"></i><span id="chap">01 / Manhattan</span></div>
 {NAV("")}
 <main id="top">
@@ -163,7 +165,7 @@ def index():
   </div>
 </section>
 
-<section class="ch quote" data-chap="08 / Clients" data-ben>
+<section class="ch quote" data-chap="08 / Clients">
   <figure data-r data-par><blockquote>"He really knows the market and he really knows all the buildings."</blockquote><figcaption>Sherri S. · November 2, 2025</figcaption></figure>
 </section>
 
@@ -174,7 +176,7 @@ def index():
   <p class="src">Source: <a href="https://www.findrealestate.com/agents/bengetman" target="_blank" rel="noopener">findrealestate.com/agents/bengetman</a>. Ben also has reviews on <a href="{ZIL}" target="_blank" rel="noopener">Zillow</a>.</p>
 </section>
 
-<section class="ch moves" data-chap="09 / Next" data-ben>
+<section class="ch moves" data-chap="09 / Next">
   <p class="eyebrow" data-r>The FIND way</p>
   <h2 class="mega2" data-r data-par>Find what moves you.</h2>
   <div class="three"><div data-r><span>01</span><b>Talk to a real human.</b></div><div data-r><span>02</span><b>Get clarity.</b></div><div data-r><span>03</span><b>Move forward.</b></div></div>

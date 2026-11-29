@@ -24,42 +24,6 @@ function draw(f){const i=Math.max(0,Math.min(N-1,Math.round(f)));const im=neares
 if(cv){ctx=cv.getContext('2d',{alpha:false});set=pickSet();if(set==='m'&&poster)poster.src='media/poster-m.jpg';size();load();
  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const s=pickSet();size();if(s!==set){set=s;load()}},150)})}
 
-/* Ben cutout: materializes bout of the night, burns away to light and dust as the camera enters, reappears on later beats. Scroll driven. */
-const benEl=document.getElementById('ben'),benImg=document.getElementById('benimg'),dust=document.getElementById('bendust'),fx=document.getElementById('benfx');
-let pts=null,dctx=null,fctx=null,bsrc=null,thr=null,FW=0,FH=0,bout=null,lastV=-1;
-function vnoise(W,H,cell){const gw=Math.ceil(W/cell)+2,gh=Math.ceil(H/cell)+2,g=new Float32Array(gw*gh).map(()=>Math.random()),o=new Float32Array(W*H);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const fx_=x/cell,fy=y/cell,ix=fx_|0,iy=fy|0,tx=fx_-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
-  const a=g[iy*gw+ix],b=g[iy*gw+ix+1],c=g[(iy+1)*gw+ix],d=g[(iy+1)*gw+ix+1];o[y*W+x]=a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}return o}
-function buildBen(){if(!benImg||reduce||!fx)return;FW=360;FH=Math.round(FW*benImg.naturalHeight/benImg.naturalWidth);
- const c=document.createElement('canvas');c.width=FW;c.height=FH;const x=c.getContext('2d');x.drawImage(benImg,0,0,FW,FH);
- try{bsrc=x.getImageData(0,0,FW,FH)}catch(e){return}
- const n1=vnoise(FW,FH,18),n2=vnoise(FW,FH,5);thr=new Float32Array(FW*FH);
- for(let y=0;y<FH;y++)for(let i=0;i<FW;i++){const k=y*FW+i;const dx=(i/FW-.52)/.62,dy=(y/FH-.36)/.75,rc=1-Math.min(1,Math.sqrt(dx*dx+dy*dy));thr[k]=.58*rc+.28*n1[k]+.14*n2[k]}
- fx.width=FW;fx.height=FH;fctx=fx.getContext('2d');bout=fctx.createImageData(FW,FH);
- pts=[];const d=bsrc.data;for(let k=0;k<FW*FH;k+=3){if(d[k*4+3]>150&&Math.random()<.5){const y=(k/FW)|0,i=k%FW;pts.push({x:i/FW,y:y/FH,t:thr[k],c:`${d[k*4]},${d[k*4+1]},${d[k*4+2]}`,vx:(Math.random()-.4)*.35,vy:-(.15+Math.random()*.5),s:.7+Math.random()*1.5,w:Math.random()<.35})}}
- dctx=dust.getContext('2d')}
-if(benImg){benImg.complete&&benImg.naturalWidth?buildBen():benImg.addEventListener('load',buildBen)}
-const bell=(d,a,b)=>{d=Math.abs(d);return d<=a?1:d>=b?0:1-(d-a)/(b-a)};
-const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-let benBorn=0;
-function benVis(){const vh=innerHeight;let v=1-Math.min(1,Math.max(0,(scrollY-vh*.3)/(vh*.85)));
- const born=Math.min(1,(performance.now()-benBorn)/2200);v=Math.min(v,ease(born));
- document.querySelectorAll('[data-ben]').forEach(s=>{const r=s.getBoundingClientRect();const d=(r.top+r.height/2-vh/2)/vh;v=Math.max(v,bell(d,.12,.55))});return Math.max(0,Math.min(1,v))}
-function benFrame(){if(!benEl)return;if(!benBorn&&benImg&&benImg.complete)benBorn=performance.now();if(!benBorn)return;
- const v=benVis();if(Math.abs(v-lastV)<.002)return;lastV=v;const u=1-v;
- if(reduce||!fctx){benEl.style.opacity=v.toFixed(3);return}
- benEl.style.opacity=v>0.001?1:0;
- const mob=innerWidth<=640;benEl.style.transform=(mob?'translateX(50%) ':'')+`translateY(${(-u*3).toFixed(2)}vh) scale(${(1+u*.04).toFixed(4)})`;
- const full=v>.998;benImg.style.opacity=full?1:0;fx.style.opacity=full?0:1;
- if(!full){const T=u*1.08-.04,G=.035,d=bsrc.data,o=bout.data;
-  for(let k=0,n=FW*FH;k<n;k++){const j=k*4,a=d[j+3];if(!a){o[j+3]=0;continue}const t=thr[k];
-   if(t<T){o[j+3]=0}else if(t<T+G){const e=1-(t-T)/G;o[j]=255;o[j+1]=226+e*20|0;o[j+2]=190+e*50|0;o[j+3]=a*(0.35+.5*e)}
-   else{o[j]=d[j];o[j+1]=d[j+1];o[j+2]=d[j+2];o[j+3]=a}}
-  fctx.putImageData(bout,0,0)}
- const W=dust.width=Math.round(dust.clientWidth*Math.min(devicePixelRatio,2)),Hh=dust.height=Math.round(dust.clientHeight*Math.min(devicePixelRatio,2));
- if(!full&&u<.999){const T=u*1.08-.04,ox=W*(.25/1.5),oy=Hh*(.25/1.35),iw=W/1.5,ih=Hh/1.35,sc=W/600;dctx.globalCompositeOperation='lighter';
-  for(const p of pts){const k=(T-p.t)/.38;if(k<=0||k>=1)continue;const e=Math.pow(k,1.25),x=ox+(p.x+p.vx*e)*iw,y=oy+(p.y+p.vy*e)*ih,al=(1-k)*.9;
-   dctx.fillStyle=p.w?`rgba(255,236,210,${al.toFixed(3)})`:`rgba(${p.c},${al.toFixed(3)})`;const s=p.s*sc*(p.w?1.3:1);dctx.fillRect(x,y,s,s)}}}
 /* scroll state */
 const nav=document.querySelector('.nav'),bar=document.getElementById('meterbar'),chap=document.getElementById('chap');
 const chs=[...document.querySelectorAll('[data-chap]')],pars=[...document.querySelectorAll('[data-par]')];
@@ -72,7 +36,6 @@ function frame(t){if(lenis)lenis.raf(t);if(html.classList.contains("bc-open")){r
  if(end){const stop=end.offsetTop-innerHeight*.2;fp=Math.min(1,Math.max(0,scrollY/stop))}
  target=fp*(N-1);cur+= (target-cur)*(reduce?1:.14);if(Math.abs(target-cur)<.01)cur=target;
  if(ctx){const r=Math.round(cur);if(r!==lastDrawn){draw(cur);lastDrawn=r}}
- benFrame();
  if(bar)bar.style.width=(p*100).toFixed(2)+'%';
  if(nav)nav.classList.toggle('solid',scrollY>innerHeight*.6);
  if(chap){let c=chs[0];for(const s of chs){if(s.getBoundingClientRect().top<innerHeight*.55)c=s}const v=c&&c.dataset.chap;if(v&&v!==lastChap){lastChap=v;chap.textContent=v}}
