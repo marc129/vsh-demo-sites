@@ -81,7 +81,7 @@ NAV = lambda pre: f'''<header class="nav"><a class="brand" href="{pre}index.html
 FOOT = lambda pre: f'''<footer class="foot"><div class="f-logo">{LOGO}</div>
 <div class="f-cols"><div><b>Ben Getman</b><span>Licensed Associate Real Estate Broker</span><span>FIND Real Estate · licensed with FIND Properties</span><span>License #10301216790</span></div>
 <div><b>Office</b><span>{OFFICE}</span></div><div><b>Reach Ben</b><a href="tel:{TEL}">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
-<p class="legal">Equal Housing Opportunity. FIND Real Estate supports the Fair Housing Act. Sales and listing details come from public sources (FIND Real Estate, Zillow, RealtyHop, MyStateMLS) and are deemed reliable but not guaranteed. Atmospheric film and imagery are for mood and do not depict a specific listing. <a href="https://studio.vshmedia.com">Powered by VSH Media Studio</a></p></footer>'''
+<p class="legal">Equal Housing Opportunity. FIND Real Estate supports the Fair Housing Act. Sales and listing details come from public sources (FIND Real Estate, Zillow, RealtyHop, MyStateMLS) and are deemed reliable but not guaranteed. Atmospheric film and imagery are for mood and do not depict a specific listing.</p><p class="f-powered"><a href="https://studio.vshmedia.com">Powered by VSH Media</a></p></footer>'''
 
 FB = open(D / 'feedbucket.html').read()
 CHAT = lambda pre: f'''<script>window.BEN_PRE="{pre}"</script><script src="{pre}chat.js" defer></script>'''
@@ -119,8 +119,7 @@ def index():
     # 3 living: approach + quote
     anchors.append((t[0], 150))
     beat('''<p class="eyebrow">How Ben works</p><h2 class="big">"Above all else, I am LOYAL."</h2>
-<figure class="portrait"><picture><source type="image/webp" srcset="media/ben-portrait-1x.webp 1x, media/ben-portrait-2x.webp 2x, media/ben-portrait-3x.webp 3x"><img src="media/ben-portrait-2x.png" width="112" height="112" alt="Ben Getman"></picture><figcaption>Ben Getman<span>Associate Real Estate Broker</span></figcaption></figure>
-<p class="body">"I believe in reality! Good or bad, I am direct because it's your decision." He can guide you through every step, or you can sit back until it is time for a decision or a signature.</p>''', 1.3, "b-left", "03 / Living")
+<p class="body">"I believe in reality! Good or bad, I am direct because it's your decision." He can guide you through every step, or you can sit back until it is time for a decision or a signature.</p><!--out--><figure class="portrait"><picture><source type="image/webp" srcset="media/ben-portrait-1x.webp 1x, media/ben-portrait-2x.webp 2x, media/ben-portrait-3x.webp 3x"><img src="media/ben-portrait-2x.png" width="112" height="112" alt="Ben Getman"></picture><figcaption>Ben Getman<span>Associate Real Estate Broker</span></figcaption></figure>''', 1.3, "b-left", "03 / Living")
     beat('''<blockquote class="q">"I know nearly every property from the East 60s to 80s. Not just the listings, but the personalities."</blockquote><p class="src">Ben Getman</p>''', 1.2, "b-center", "03 / Living")
     # 4 kitchen / dining: homes as lines
     anchors.append((t[0], 212))
@@ -158,7 +157,7 @@ def index():
           "worksFor": {"@type": "RealEstateAgent", "name": "FIND Real Estate", "url": "https://www.findrealestate.com"},
           "address": {"@type": "PostalAddress", "streetAddress": "5 West 37th Street, 12th Floor", "addressLocality": "New York", "addressRegion": "NY", "postalCode": "10018"},
           "areaServed": ["Upper East Side", "Yorkville", "Carnegie Hill", "Murray Hill", "Kips Bay"], "aggregateRating": {"@type": "AggregateRating", "ratingValue": 5, "reviewCount": len(reviews)}, "review": revs_ld}
-    sec = lambda b: f'<section class="{"flow" if b["flow"] else "beat " + b["cls"]}"{" id=" + chr(34) + b["id"] + chr(34) if b["id"] else ""} data-a="{b["a"]}" data-b="{b["b"]}" data-chap="{b["chap"]}"{" data-hold" if b["hold"] else ""}><div class="bi">{b["html"]}</div></section>'
+    sec = lambda b: f'<section class="{"flow" if b["flow"] else "beat " + b["cls"]}"{" id=" + chr(34) + b["id"] + chr(34) if b["id"] else ""} data-a="{b["a"]}" data-b="{b["b"]}" data-chap="{b["chap"]}"{" data-hold" if b["hold"] else ""}><div class="bi">{b["html"].split("<!--out-->")[0]}</div>{b["html"].split("<!--out-->")[1] if "<!--out-->" in b["html"] else ""}</section>'
     bhtml = "\n".join(sec(b) for b in beats if not b["flow"])
     fhtml = "\n".join(sec(b) for b in beats if b["flow"])
     tl = json.dumps(dict(anchors=anchors, end=round(end, 3)))
