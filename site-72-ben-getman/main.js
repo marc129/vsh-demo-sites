@@ -30,7 +30,7 @@ const cv=document.getElementById('film'),poster=document.getElementById('poster'
 /* scrub sets (smooth) + rest sets: same crop, same frame times, near 1:1 at full DPR. m9 (900x1542) and mh (1477x2532, Lanczos from the native 1260x2160 centre crop of the 4K film so a 390x844 DPR3 canvas draws 1:1): all 721 source frames. dh4: full 3840x2160 source frames. Each rest frame is the sharpest of its source frame and the two neighbours (only when >15% sharper), baked in at encode time. d19/dh: full frame, 451 frames at 15fps (source frame round(i*1.6)). */
 const SETS={d:{dir:'d19',hdir:'dh4',n:451},m:{dir:'m9',hdir:'mh',n:721}};
 const hi=new Map();
-function hiGet(i){if(i<0||i>=N)return null;const k=set.hdir+'/'+i;let e=hi.get(k);if(e)return e;e={ok:0,i};hi.set(k,e);const im=new Image();im.decoding='async';
+function hiGet(i){if(i<0||i>=N)return null;const k=set.hdir+'/'+i;let e=hi.get(k);if(e)return e;e={ok:0,i};hi.set(k,e);const im=new Image();im.decoding='async';im.fetchPriority='high';
  im.src='media/f/'+set.hdir+'/'+String(i+1).padStart(3,'0')+'.webp';
  (im.decode?im.decode():new Promise((r,j)=>{im.onload=r;im.onerror=j})).then(()=>{e.im=im;e.ok=1;lastKey=''},()=>hi.delete(k));
  if(hi.size>10){for(const [kk,v] of hi){if(Math.abs(v.i-i)>2||!kk.startsWith(set.hdir)){hi.delete(kk);if(hi.size<=10)break}}}
@@ -44,7 +44,7 @@ function want(){/* next missing frame: dense window ahead of the playhead in scr
  for(let o=0;o<90;o++){const i=p+dir*o;if(i>=0&&i<N&&!state[i])return i;if(o<16){const j=p-dir*o;if(j>=0&&j<N&&!state[j])return j}}
  for(let s of [24,8,1])for(let o=0;o<N;o+=s){const i=(p+dir*o+N*4)%N;if(!state[i]&&i%s===0)return i}
  for(let i=0;i<N;i++)if(!state[i])return i;return -1}
-function pump(){while(inflight<MAXQ){const i=want();if(i<0)return;state[i]=1;inflight++;const k=set;const im=new Image();im.decoding='async';
+let hiWait=false;function pump(){while(!hiWait&&inflight<MAXQ){const i=want();if(i<0)return;state[i]=1;inflight++;const k=set;const im=new Image();im.decoding='async';
  im.src='media/f/'+k.dir+'/'+String(i+1).padStart(3,'0')+'.webp';
  const done=ok=>{if(k!==set)return;inflight--;if(ok){imgs[i]=im;ready[i]=1;lastKey=''}else state[i]=0;pump()};
  (im.decode?im.decode():new Promise((r,j)=>{im.onload=r;im.onerror=j})).then(()=>done(true),()=>done(false))}}
@@ -77,7 +77,7 @@ function loop(t){if(lenis)lenis.raf(t);
  const target=frameAt(s)*(N-1);if(target!==lastTarget){dir=target>lastTarget?1:-1;lastTarget=target}
  const k=reduce?1:(touch?.6:.3);cur+=(target-cur)*k;if(Math.abs(target-cur)<.02)cur=target;
  if(scrollY!==lastY||cur!==target){lastY=scrollY;restT=t}atRest=t-restT>140;if(!atRest&&t-restT>40&&Math.abs(target-cur)<.6)hiGet(Math.round(target));
- render(Math.max(0,Math.min(N-1,cur)));if(inflight<MAXQ)pump();
+ render(Math.max(0,Math.min(N-1,cur)));{const he=(atRest||t-restT>40)&&hi.get(set.hdir+'/'+Math.round(cur));hiWait=!!(he&&!he.ok);if(inflight<MAXQ)pump()}
  let act=null;
  for(const b of beats){let o;if(s<b.a||s>b.b&&!b.hold)o=0;else{const i=Math.min(1,(s-b.a)/FADE),e=b.hold?1:Math.min(1,(b.b-s)/FADE);o=Math.max(0,Math.min(i,e))}
   if(b.a===0)o=s<=b.b?Math.min(1,(b.b-s)/FADE):0;
