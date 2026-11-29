@@ -46,6 +46,12 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const 
 addEventListener('touchstart',()=>{touch=true},{passive:true});addEventListener('wheel',()=>{touch=false},{passive:true});
 function frameAt(s){/* anchors are in source frames of a 451 frame timeline; return 0..1 */
  let f;if(s<=A[0][0])f=A[0][1];else{f=A[A.length-1][1];for(let i=1;i<A.length;i++){if(s<=A[i][0]){const [s0,f0]=A[i-1],[s1,f1]=A[i];f=f0+(f1-f0)*(s-s0)/(s1-s0);break}}}return f/450}
+/* count up: animates each time the stats beat comes into view */
+const fmtN=(n,pre)=>(pre||'')+Math.round(n).toLocaleString('en-US');
+function countBeat(b,o){const els=b.el.querySelectorAll('[data-count]');if(!els.length)return;
+ if(o<.02){b.counted=false;if(!reduce)els.forEach(e=>e.textContent=fmtN(0,e.dataset.pre));return}
+ if(b.counted||o<.25)return;b.counted=true;if(reduce){els.forEach(e=>e.textContent=fmtN(+e.dataset.count,e.dataset.pre));return}
+ const t0=performance.now(),D=1900;const step=t=>{const k=Math.min(1,(t-t0)/D),v=1-Math.pow(1-k,4);els.forEach(e=>e.textContent=fmtN(+e.dataset.count*v,e.dataset.pre));if(k<1&&b.counted)requestAnimationFrame(step)};requestAnimationFrame(step)}
 /* loop */
 const bar=document.getElementById('meterbar'),chap=document.getElementById('chap');let lastChap='';
 function loop(t){if(lenis)lenis.raf(t);
@@ -60,7 +66,7 @@ function loop(t){if(lenis)lenis.raf(t);
   if(o>.5)act=b;
   if(Math.abs(o-b.o)>.003||(o===0&&b.o!==0)||(o===1&&b.o!==1)){b.o=o;const q=reduce?0:(1-o);const dir=(s<b.a+FADE)?1:-1;
    b.el.style.opacity=o.toFixed(3);b.el.style.transform=q?`translate3d(0,${(q*dir*34).toFixed(1)}px,0)`:'none';
-   b.el.style.filter=q>.02&&!reduce?`blur(${(q*6).toFixed(1)}px)`:'none';b.el.classList.toggle('on',o>.05)}}
+   b.el.style.filter=q>.02&&!reduce?`blur(${(q*6).toFixed(1)}px)`:'none';b.el.classList.toggle('on',o>.05);countBeat(b,o)}}
  if(act&&act.chap!==lastChap){lastChap=act.chap;chap.textContent=act.chap}
  bar.style.width=(Math.min(1,s/END)*100).toFixed(2)+'%';
  html.classList.toggle('bc-hide',s<1.0);

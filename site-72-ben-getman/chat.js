@@ -48,7 +48,12 @@ const css=`.bc-fab{position:fixed;right:max(20px,env(safe-area-inset-right));bot
 .bc-m a{display:inline-block;margin-top:2px;color:#fff;border-bottom:1px solid #b3b3b3;font-weight:600}
 @keyframes bcin{from{opacity:0;transform:translateY(8px)}}
 .bc-typing{display:flex;gap:5px;padding:16px 15px}.bc-typing i{width:6px;height:6px;border-radius:50%;background:#b3b3b3;animation:bcdot 1s infinite}.bc-typing i:nth-child(2){animation-delay:.15s}.bc-typing i:nth-child(3){animation-delay:.3s}@keyframes bcdot{50%{transform:translateY(-4px);opacity:.4}}
-.bc-sug{flex:none;margin-top:6px;padding:0;width:100%}.bc-sug:empty{display:none}.bc-sug button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:12px 0;background:none;border:0;border-top:1px solid rgba(237,237,237,.1);color:#ededed;font:500 14px/1.2 "Instrument Sans",system-ui,sans-serif;cursor:pointer;text-align:left}
+.bc-dock{position:relative;flex:none}
+.bc-sug{position:absolute;left:0;right:0;bottom:100%;z-index:2;padding:6px 18px 4px;background:#101212;border-top:1px solid rgba(237,237,237,.16);box-shadow:0 -24px 40px -10px rgba(0,0,0,.6);transform:translateY(12px);opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility 0s .35s}
+.bc-sugopen .bc-sug{transform:none;opacity:1;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.bc-sug button:first-child{border-top:0}
+.bc-pull{display:flex;width:100%;align-items:center;justify-content:space-between;padding:12px 18px;background:#101212;border:0;border-top:1px solid rgba(237,237,237,.12);color:#c9c9c9;font:600 11px/1 "Instrument Sans",system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.bc-pull[hidden]{display:none}.bc-pull i{font-style:normal;font-size:14px;letter-spacing:0;transition:transform .3s}.bc-sugopen .bc-pull i{transform:rotate(180deg)}.bc-pull:hover{color:#fff}.bc-sug button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:12px 0;background:none;border:0;border-top:1px solid rgba(237,237,237,.1);color:#ededed;font:500 14px/1.2 "Instrument Sans",system-ui,sans-serif;cursor:pointer;text-align:left}
 .bc-sug button:after{content:"→";color:#b3b3b3;transition:transform .3s}.bc-sug button:hover:after{transform:translateX(4px);color:#fff}
 .bc-form{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 56px;align-items:stretch;border-top:1px solid rgba(237,237,237,.12);margin:0}.bc-form input{display:block;width:100%;min-width:0;height:56px;box-sizing:border-box;border:0;outline:0;border-radius:0;-webkit-appearance:none;appearance:none;background:transparent;color:#fff;font:400 16px/1.2 "Instrument Sans",system-ui,sans-serif;padding:0 14px 0 18px;text-overflow:ellipsis}
 .bc-form input::placeholder{color:#7d8181}.bc-form button{width:56px;height:56px;padding:0;border-radius:0;border:0;background:#fff;color:#151717;font-size:18px;cursor:pointer}
@@ -59,14 +64,14 @@ html.bc-open,html.bc-open body{overflow:hidden!important;scrollbar-width:none}ht
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 const root=document.createElement("div");root.innerHTML=`<button class="bc-fab" type="button" aria-label="Open Ben's AI concierge"><span class="bc-mark"><svg viewBox="0 0 400 400"><path fill="#fff" d="M215.96 297.21h-80.5l70.89-96.8-70.9-96.82h80.51l70.9 96.81-70.9 96.81Z"/></svg></span><span class="bc-l">Ask Ben's AI</span></button>
 <div class="bc-panel" role="dialog" aria-label="Ben Getman AI concierge"><div class="bc-head"><img src="${PRE}media/ben.png" alt=""><div><b>Ben Getman · AI concierge</b><small>Replies instantly · FIND Real Estate</small></div><button class="bc-x" aria-label="Close">×</button></div>
-<div class="bc-msgs" aria-live="polite"></div><form class="bc-form"><input aria-label="Message" autocomplete="off" placeholder="Ask about homes or buildings"><button aria-label="Send">↑</button></form><div class="bc-note">AI demo concierge · answers from Ben's published info · nothing is sent</div></div>`;
+<div class="bc-msgs" aria-live="polite"></div><div class="bc-dock"><div class="bc-sug" id="bcsug"></div><button class="bc-pull" type="button" aria-expanded="false" aria-controls="bcsug" hidden><span>Suggested questions</span><i>▴</i></button><form class="bc-form"><input aria-label="Message" autocomplete="off" placeholder="Ask about homes or buildings"><button aria-label="Send">↑</button></form></div><div class="bc-note">AI demo concierge · answers from Ben's published info · nothing is sent</div></div>`;
 document.body.appendChild(root);
-const $=s=>root.querySelector(s),msgs=$(".bc-msgs");const sugEl=document.createElement("div");sugEl.className="bc-sug";
+const $=s=>root.querySelector(s),msgs=$(".bc-msgs");const sugEl=$(".bc-sug"),pull=$(".bc-pull");const sheet=o=>{root.classList.toggle("bc-sugopen",o);pull.setAttribute("aria-expanded",o)};pull.onclick=()=>sheet(!root.classList.contains("bc-sugopen"));msgs.addEventListener("click",()=>sheet(false));
 const add=(t,c)=>{const d=document.createElement("div");d.className="bc-m "+c;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function say(t){const d=document.createElement("div");d.className="bc-m bc-b bc-typing";d.innerHTML="<i></i><i></i><i></i>";msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;await wait(Math.min(1300,420+t.length*8));d.remove();add(t,"bc-b")}
 function link(t,h){const d=document.createElement("div");d.className="bc-m bc-b";const a=document.createElement("a");a.href=h;a.textContent=t+" →";a.onclick=()=>close();d.appendChild(a);msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight}
-function suggest(list){const c=sugEl;c.innerHTML="";(list||[]).forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=()=>send(x);c.appendChild(b)});if(list&&list.length){msgs.appendChild(c);msgs.scrollTop=msgs.scrollHeight}else c.remove()}
+function suggest(list){const c=sugEl;c.innerHTML="";(list||[]).forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=()=>{sheet(false);send(x)};c.appendChild(b)});pull.hidden=!(list&&list.length);if(pull.hidden)sheet(false)}
 async function hello(){busy=true;suggest([]);for(const g of greet)await say(g);suggest(sugg);busy=false}
 async function run(seq){for(const x of seq){if(typeof x==="string")await say(x);else if(x.link)link(x.link[0],x.link[1]);else if(x.lead){lead=x.lead;step=0;ans=[];await say(L[lead][0]);suggest([]);return}}suggest(sugg)}
 async function send(q){q=(q||"").trim();if(!q||busy)return;busy=true;add(q,"bc-u");suggest([]);
@@ -80,7 +85,7 @@ function open(){lock(true);if(!opened){opened=true;hello()}if(matchMedia("(hover
 function close(){lock(false)}
 $(".bc-fab").onclick=open;$(".bc-x").onclick=close;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
-$(".bc-form").onsubmit=e=>{e.preventDefault();const i=$(".bc-form input");send(i.value);i.value=""};
+$(".bc-form").onsubmit=e=>{e.preventDefault();sheet(false);const i=$(".bc-form input");send(i.value);i.value=""};
 document.querySelectorAll("[data-chat]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();open();const q=a.dataset.chat;if(q)setTimeout(()=>{const w=setInterval(()=>{if(!busy){clearInterval(w);send(q)}},200)},300)}));
 window.BenChat={open,send,close};
 if(!window.TOUR){/* detail pages: launcher always available */}

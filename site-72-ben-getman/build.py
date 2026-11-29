@@ -114,8 +114,8 @@ def index():
     anchors.append((t[0], 90))
     beat('''<p class="eyebrow">Upper East Side · FIND Real Estate</p><h2 class="big">Over 20 years, building relationships with Manhattan.</h2>
 <p class="body">The doormen. The supers. The board members. The neighbors who have been there since the 90s.</p><p class="src">From Ben's own site, thenewyorkagent.com</p>''', 1.25, "b-left", "02 / Terrace")
-    beat('''<div class="stats"><div><b>$1,393,750</b><span>Average sold price</span></div><div><b>$3,698</b><span>Average rented price</span></div><div><b>14</b><span>Five-star reviews</span></div></div>
-<p class="src">From Ben's FIND Real Estate agent profile</p>''', 1.05, "b-low", "02 / Terrace")
+    beat('''<div class="stats"><div><b data-count="1393750" data-pre="$">$1,393,750</b><span>Average sold price</span></div><div><b data-count="14">14</b><span>Five-star client reviews</span></div><div><b data-count="3698" data-pre="$">$3,698</b><span>Average rented price</span></div></div>
+<p class="src">Figures from Ben's FIND Real Estate agent profile</p>''', 1.25, "b-low b-stats", "02 / Terrace")
     # 3 living: approach + quote
     anchors.append((t[0], 150))
     beat('''<p class="eyebrow">How Ben works</p><h2 class="big">"Above all else, I am LOYAL."</h2>
