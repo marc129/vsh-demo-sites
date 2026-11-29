@@ -36,36 +36,37 @@ const css=`.bc-fab{position:fixed;right:max(20px,env(safe-area-inset-right));bot
 .bc-mark{width:42px;height:42px;flex:none;background:#151717;display:grid;place-items:center;position:relative}
 .bc-mark svg{width:16px;height:16px}.bc-mark:after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;background:#3fd17a;border:2px solid #fff;border-radius:50%}
 .bc-open .bc-fab{opacity:0;pointer-events:none;transform:translateY(20px)}
-.bc-panel{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:9001;width:min(410px,calc(100vw - 24px));height:min(640px,calc(100dvh - 40px));display:flex;flex-direction:column;background:#101212;color:#ededed;border:1px solid rgba(237,237,237,.16);font:400 15px/1.55 "Instrument Sans",system-ui,sans-serif;box-shadow:0 50px 100px -30px rgba(0,0,0,.85);transform:translateY(24px);opacity:0;pointer-events:none;transition:transform .55s cubic-bezier(.2,.9,.2,1),opacity .35s}
+.bc-panel{box-sizing:border-box;overflow:hidden;position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:2147483000;width:min(410px,calc(100vw - 24px));height:min(640px,calc(100dvh - 40px));display:flex;flex-direction:column;background:#101212;color:#ededed;border:1px solid rgba(237,237,237,.16);font:400 15px/1.55 "Instrument Sans",system-ui,sans-serif;box-shadow:0 50px 100px -30px rgba(0,0,0,.85);transform:translateY(24px);opacity:0;pointer-events:none;transition:transform .55s cubic-bezier(.2,.9,.2,1),opacity .35s}
 .bc-open .bc-panel{transform:none;opacity:1;pointer-events:auto}
 .bc-head{display:flex;align-items:center;gap:14px;padding:16px 16px 16px 18px;border-bottom:1px solid rgba(237,237,237,.12)}
 .bc-head img{width:40px;height:40px;object-fit:cover;filter:grayscale(1)}
 .bc-head b{display:block;font-weight:600;font-size:15px;color:#fff}.bc-head small{color:#b3b3b3;font-size:12px}.bc-head small:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#3fd17a;margin-right:7px;vertical-align:1px}
 .bc-x{margin-left:auto;font-size:26px;line-height:1;color:#b3b3b3;min-width:44px;min-height:44px;background:none;border:0;cursor:pointer}
-.bc-msgs{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
-.bc-m{max-width:88%;padding:12px 15px;animation:bcin .45s cubic-bezier(.2,.8,.2,1) both}
+.bc-msgs{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px 26px 12px 18px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}.bc-msgs::-webkit-scrollbar{display:none;width:0;height:0}
+.bc-m{max-width:86%;box-sizing:border-box;overflow-wrap:anywhere;padding:12px 15px;animation:bcin .45s cubic-bezier(.2,.8,.2,1) both}
 .bc-b{background:#1b1e1e;border-left:2px solid #fff}.bc-u{align-self:flex-end;background:#fff;color:#151717}
 .bc-m a{display:inline-block;margin-top:2px;color:#fff;border-bottom:1px solid #b3b3b3;font-weight:600}
 @keyframes bcin{from{opacity:0;transform:translateY(8px)}}
 .bc-typing{display:flex;gap:5px;padding:16px 15px}.bc-typing i{width:6px;height:6px;border-radius:50%;background:#b3b3b3;animation:bcdot 1s infinite}.bc-typing i:nth-child(2){animation-delay:.15s}.bc-typing i:nth-child(3){animation-delay:.3s}@keyframes bcdot{50%{transform:translateY(-4px);opacity:.4}}
-.bc-sug{padding:0 18px 8px;max-height:40%;overflow-y:auto}.bc-sug button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:12px 0;background:none;border:0;border-top:1px solid rgba(237,237,237,.1);color:#ededed;font:500 14px/1.2 "Instrument Sans",system-ui,sans-serif;cursor:pointer;text-align:left}
+.bc-sug{flex:none;margin-top:6px;padding:0;width:100%}.bc-sug:empty{display:none}.bc-sug button{display:flex;width:100%;justify-content:space-between;align-items:center;padding:12px 0;background:none;border:0;border-top:1px solid rgba(237,237,237,.1);color:#ededed;font:500 14px/1.2 "Instrument Sans",system-ui,sans-serif;cursor:pointer;text-align:left}
 .bc-sug button:after{content:"→";color:#b3b3b3;transition:transform .3s}.bc-sug button:hover:after{transform:translateX(4px);color:#fff}
-.bc-form{display:flex;gap:0;border-top:1px solid rgba(237,237,237,.12)}.bc-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:400 16px/1 "Instrument Sans",system-ui,sans-serif;padding:18px}
-.bc-form input::placeholder{color:#7d8181}.bc-form button{width:58px;border:0;background:#fff;color:#151717;font-size:18px;cursor:pointer}
-.bc-note{font-size:10.5px;color:#7d8181;text-align:center;padding:8px 0 10px}
+.bc-form{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 56px;align-items:stretch;border-top:1px solid rgba(237,237,237,.12);margin:0}.bc-form input{display:block;width:100%;min-width:0;height:56px;box-sizing:border-box;border:0;outline:0;border-radius:0;-webkit-appearance:none;appearance:none;background:transparent;color:#fff;font:400 16px/1.2 "Instrument Sans",system-ui,sans-serif;padding:0 14px 0 18px;text-overflow:ellipsis}
+.bc-form input::placeholder{color:#7d8181}.bc-form button{width:56px;height:56px;padding:0;border-radius:0;border:0;background:#fff;color:#151717;font-size:18px;cursor:pointer}
+.bc-note{flex:none;font-size:10.5px;color:#7d8181;text-align:center;padding:8px 0 10px}
 .bc-hide .bc-fab{opacity:0;pointer-events:none;transform:translateY(120%)}
-@media(max-width:640px){.bc-panel{right:0;bottom:0;width:100vw;height:100dvh;border:0}.bc-fab{right:14px;bottom:calc(40px + env(safe-area-inset-bottom));height:52px;padding:0 6px}.bc-fab .bc-l{display:none}.bc-mark{width:40px;height:40px}}`;
+html.bc-open,html.bc-open body{overflow:hidden!important;scrollbar-width:none}html.bc-open::-webkit-scrollbar,html.bc-open body::-webkit-scrollbar{display:none;width:0}
+@media(max-width:640px){.bc-panel{inset:0;right:0;bottom:0;left:0;top:0;width:100%;max-width:none;height:100vh;height:100dvh;border:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}html.bc-open,html.bc-open body{position:fixed;inset:0;width:100%;height:100%;touch-action:none}html.bc-open .bc-panel{touch-action:pan-y}.bc-head{padding-top:12px}.bc-fab{right:14px;bottom:calc(40px + env(safe-area-inset-bottom));height:52px;padding:0 6px}.bc-fab .bc-l{display:none}.bc-mark{width:40px;height:40px}}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 const root=document.createElement("div");root.innerHTML=`<button class="bc-fab" type="button" aria-label="Open Ben's AI concierge"><span class="bc-mark"><svg viewBox="0 0 400 400"><path fill="#fff" d="M215.96 297.21h-80.5l70.89-96.8-70.9-96.82h80.51l70.9 96.81-70.9 96.81Z"/></svg></span><span class="bc-l">Ask Ben's AI</span></button>
 <div class="bc-panel" role="dialog" aria-label="Ben Getman AI concierge"><div class="bc-head"><img src="${PRE}media/ben.png" alt=""><div><b>Ben Getman · AI concierge</b><small>Replies instantly · FIND Real Estate</small></div><button class="bc-x" aria-label="Close">×</button></div>
-<div class="bc-msgs" aria-live="polite"></div><div class="bc-sug"></div><form class="bc-form"><input aria-label="Message" autocomplete="off" placeholder="Ask about homes, buildings, neighborhoods"><button aria-label="Send">↑</button></form><div class="bc-note">AI demo concierge · answers from Ben's published info · nothing is sent</div></div>`;
+<div class="bc-msgs" aria-live="polite"></div><form class="bc-form"><input aria-label="Message" autocomplete="off" placeholder="Ask about homes or buildings"><button aria-label="Send">↑</button></form><div class="bc-note">AI demo concierge · answers from Ben's published info · nothing is sent</div></div>`;
 document.body.appendChild(root);
-const $=s=>root.querySelector(s),msgs=$(".bc-msgs");
+const $=s=>root.querySelector(s),msgs=$(".bc-msgs");const sugEl=document.createElement("div");sugEl.className="bc-sug";
 const add=(t,c)=>{const d=document.createElement("div");d.className="bc-m "+c;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function say(t){const d=document.createElement("div");d.className="bc-m bc-b bc-typing";d.innerHTML="<i></i><i></i><i></i>";msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;await wait(Math.min(1300,420+t.length*8));d.remove();add(t,"bc-b")}
 function link(t,h){const d=document.createElement("div");d.className="bc-m bc-b";const a=document.createElement("a");a.href=h;a.textContent=t+" →";a.onclick=()=>close();d.appendChild(a);msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight}
-function suggest(list){const c=$(".bc-sug");c.innerHTML="";(list||[]).forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=()=>send(x);c.appendChild(b)})}
+function suggest(list){const c=sugEl;c.innerHTML="";(list||[]).forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=()=>send(x);c.appendChild(b)});if(list&&list.length){msgs.appendChild(c);msgs.scrollTop=msgs.scrollHeight}else c.remove()}
 async function hello(){busy=true;suggest([]);for(const g of greet)await say(g);suggest(sugg);busy=false}
 async function run(seq){for(const x of seq){if(typeof x==="string")await say(x);else if(x.link)link(x.link[0],x.link[1]);else if(x.lead){lead=x.lead;step=0;ans=[];await say(L[lead][0]);suggest([]);return}}suggest(sugg)}
 async function send(q){q=(q||"").trim();if(!q||busy)return;busy=true;add(q,"bc-u");suggest([]);
@@ -74,8 +75,9 @@ async function send(q){q=(q||"").trim();if(!q||busy)return;busy=true;add(q,"bc-u
  const s=q.toLowerCase();let hit=R.find(r=>r[0].some(k=>s.includes(k)));
  if(/talk to ben/.test(s))hit=R.find(r=>r[0].includes("contact"));
  await run(hit?hit[1]:fb.concat([]));busy=false}
-function open(){document.documentElement.classList.add("bc-open");if(!opened){opened=true;hello()}if(matchMedia("(hover:hover)").matches)setTimeout(()=>$(".bc-form input").focus({preventScroll:true}),400)}
-function close(){document.documentElement.classList.remove("bc-open")}
+let saveY=0;function lock(on){const h=document.documentElement;if(on){saveY=scrollY;if(window.__lenis)window.__lenis.stop();h.classList.add("bc-open");if(innerWidth<=640)document.body.style.top=-saveY+"px"}else{h.classList.remove("bc-open");if(document.body.style.top){document.body.style.top="";scrollTo(0,saveY)}if(window.__lenis)window.__lenis.start()}}
+function open(){lock(true);if(!opened){opened=true;hello()}if(matchMedia("(hover:hover)").matches)setTimeout(()=>$(".bc-form input").focus({preventScroll:true}),400)}
+function close(){lock(false)}
 $(".bc-fab").onclick=open;$(".bc-x").onclick=close;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 $(".bc-form").onsubmit=e=>{e.preventDefault();const i=$(".bc-form input");send(i.value);i.value=""};

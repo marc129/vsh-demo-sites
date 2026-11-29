@@ -4,7 +4,7 @@ const html=document.documentElement,reduce=matchMedia('(prefers-reduced-motion: 
 const N=451;
 /* smooth scroll (desktop wheel only; touch keeps native momentum) */
 let lenis=null;
-if(window.Lenis&&!reduce){lenis=new Lenis({lerp:.085,smoothWheel:true,syncTouch:false});
+if(window.Lenis&&!reduce){lenis=new Lenis({lerp:.085,smoothWheel:true,syncTouch:false});window.__lenis=lenis;
  document.querySelectorAll('a[href^="#"],a[href*="index.html#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href').split('#')[1];const t=id&&document.getElementById(id);if(t&&location.pathname.split('/').pop()!=='homes'&&document.body.classList.contains('home')){e.preventDefault();lenis.scrollTo(t,{offset:-10,duration:1.6})}}))}
 /* film */
 const cv=document.getElementById('film'),poster=document.getElementById('poster');
@@ -28,7 +28,7 @@ const nav=document.querySelector('.nav'),bar=document.getElementById('meterbar')
 const chs=[...document.querySelectorAll('[data-chap]')],pars=[...document.querySelectorAll('[data-par]')];
 function prog(){const max=document.documentElement.scrollHeight-innerHeight;return max>0?Math.min(1,Math.max(0,scrollY/max)):0}
 let lastChap='';
-function frame(t){if(lenis)lenis.raf(t);
+function frame(t){if(lenis)lenis.raf(t);if(html.classList.contains("bc-open")){requestAnimationFrame(frame);return}
  const p=prog();
  /* film ends as the contact section arrives */
  const end=document.getElementById('contact');let fp=p;
