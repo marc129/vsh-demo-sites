@@ -96,6 +96,7 @@ def index():
     return HEAD("Ben Getman | Manhattan Real Estate | FIND Real Estate", "Ben Getman, Licensed Associate Real Estate Broker with FIND Real Estate. Upper East Side sales and rentals, one building at a time. 14 five-star client reviews.", "") + f'''
 <body class="home"><script type="application/ld+json">{json.dumps(ld)}</script>
 <div class="stage" aria-hidden="true"><canvas id="film"></canvas><img class="poster" id="poster" src="media/poster.jpg" alt=""><div class="scrim"></div><div class="grain"></div></div>
+<div class="ben" id="ben" aria-hidden="true"><img id="benimg" src="media/ben-cutout.webp" srcset="media/ben-cutout.webp 400w, media/ben-cutout@2x.webp 799w" sizes="(max-width:640px) 80vw, 50vw" width="799" height="786" alt="" fetchpriority="high"><canvas id="benfx"></canvas><canvas id="bendust"></canvas></div>
 <div class="meter" aria-hidden="true"><i id="meterbar"></i><span id="chap">01 / Manhattan</span></div>
 {NAV("")}
 <main id="top">
@@ -162,7 +163,7 @@ def index():
   </div>
 </section>
 
-<section class="ch quote" data-chap="08 / Clients">
+<section class="ch quote" data-chap="08 / Clients" data-ben>
   <figure data-r data-par><blockquote>"He really knows the market and he really knows all the buildings."</blockquote><figcaption>Sherri S. · November 2, 2025</figcaption></figure>
 </section>
 
@@ -173,7 +174,7 @@ def index():
   <p class="src">Source: <a href="https://www.findrealestate.com/agents/bengetman" target="_blank" rel="noopener">findrealestate.com/agents/bengetman</a>. Ben also has reviews on <a href="{ZIL}" target="_blank" rel="noopener">Zillow</a>.</p>
 </section>
 
-<section class="ch moves" data-chap="09 / Next">
+<section class="ch moves" data-chap="09 / Next" data-ben>
   <p class="eyebrow" data-r>The FIND way</p>
   <h2 class="mega2" data-r data-par>Find what moves you.</h2>
   <div class="three"><div data-r><span>01</span><b>Talk to a real human.</b></div><div data-r><span>02</span><b>Get clarity.</b></div><div data-r><span>03</span><b>Move forward.</b></div></div>
