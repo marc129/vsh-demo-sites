@@ -69,7 +69,7 @@ HEAD = lambda title, desc, pre: f'''<!doctype html><html lang="en"><head><meta c
 <meta name="theme-color" content="#0b0c0c"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">
 <meta property="og:image" content="{pre}media/poster.jpg">
 <link rel="icon" href="{pre}media/icon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{pre}styles.css">
 '''+FB+'''
 </head>'''
@@ -81,7 +81,7 @@ NAV = lambda pre: f'''<header class="nav"><a class="brand" href="{pre}index.html
 FOOT = lambda pre: f'''<footer class="foot"><div class="f-logo">{LOGO}</div>
 <div class="f-cols"><div><b>Ben Getman</b><span>Licensed Associate Real Estate Broker</span><span>FIND Real Estate · licensed with FIND Properties</span><span>License #10301216790</span></div>
 <div><b>Office</b><span>{OFFICE}</span></div><div><b>Reach Ben</b><a href="tel:{TEL}">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
-<p class="legal">Equal Housing Opportunity. FIND Real Estate supports the Fair Housing Act. Sales and listing details come from public sources (FIND Real Estate, Zillow, RealtyHop, MyStateMLS) and are deemed reliable but not guaranteed. Atmospheric film and imagery are for mood and do not depict a specific listing.</p><p class="credit-f"><a href="https://studio.vshmedia.com" target="_blank" rel="noopener">Powered by VSH Media Studio</a></p></footer>'''
+<p class="legal">Equal Housing Opportunity. FIND Real Estate supports the Fair Housing Act. Sales and listing details come from public sources (FIND Real Estate, Zillow, RealtyHop, MyStateMLS) and are deemed reliable but not guaranteed. Atmospheric film and imagery are for mood and do not depict a specific listing. <a href="https://studio.vshmedia.com">Powered by VSH Media Studio</a></p></footer>'''
 
 FB = open(D / 'feedbucket.html').read()
 CHAT = lambda pre: f'''<script>window.BEN_PRE="{pre}"</script><script src="{pre}chat.js" defer></script>'''
@@ -101,8 +101,8 @@ def chunks(text, limit=520):
 def index():
     beats = []   # (id, start, end, html, cls, chap)
     t = [0.0]
-    def beat(html, dur, cls="", chap="", bid="", gap=.12, hold=False):
-        s = t[0]; e = s + dur; beats.append(dict(id=bid, a=round(s, 3), b=round(e, 3), html=html, cls=cls, chap=chap, hold=hold)); t[0] = e + gap; return s
+    def beat(html, dur, cls="", chap="", bid="", gap=.12, hold=False, flow=False):
+        s = t[0]; e = s + dur; beats.append(dict(id=bid, a=round(s, 3), b=round(e, 3), html=html, cls=cls, chap=chap, hold=hold, flow=flow)); t[0] = e + gap; return s
     anchors = [(0, 0)]
     # 1 aerial: name + FIND
     beat(f'''<p class="eyebrow">Licensed Associate Real Estate Broker</p>
@@ -139,24 +139,18 @@ def index():
 <button class="tl" type="button" data-chat="Where does Ben work?">Ask about a neighborhood</button>''', 1.4, "b-left", "05 / Neighborhoods", "areas")
     # 6 reviews, one at a time
     anchors.append((t[0], 302))
-    beat('''<p class="eyebrow">Client reviews</p><h2 class="big">Fourteen reviews. Every one five stars.</h2><p class="body">A few, in the clients' own words.</p><p class="src">From findrealestate.com/agents/bengetman</p><a class="tl" href="reviews.html">Read all 14 reviews</a>''', 1.0, "b-center", "06 / Clients", "reviews")
-    TOUR_REVIEWS = ["Sherri S.", "KIRSTIN Maryott", "Daniel L.", "Lori L."]
-    picked = [r for r in reviews if r["name"] in TOUR_REVIEWS]
-    for i, r in enumerate(picked):
-        cs = chunks(r["comment"])
-        for j, c in enumerate(cs):
-            n = len(c); size = "xl" if n < 90 else "l" if n < 260 else "m"
-            part = f' · part {j+1} of {len(cs)}' if len(cs) > 1 else ''
-            beat(f'''<blockquote class="rq {size}">{"" if j == 0 else "<span class=c>…</span>"}{E(c.strip())}</blockquote>
-<p class="who"><b>{E(r["name"])}</b><span>{fdate(r["date"])}</span><span>{"Five stars"}{part}</span></p>''', .6 + n / 650, "b-rev", "06 / Clients", gap=.16)
+    revs = "\n".join(rev(i, r) for i, r in enumerate(reviews))
+    beat(f'''<div class="sec-h"><p class="eyebrow">Client reviews</p><h2 class="big">Fourteen reviews. Every one five stars.</h2>
+<p class="body">Every review from Ben's FIND Real Estate profile, shown in full and in the clients' own words.</p></div>
+<div class="rgrid">{revs}</div>
+<p class="src">Source: <a href="https://www.findrealestate.com/agents/bengetman" target="_blank" rel="noopener">findrealestate.com/agents/bengetman</a>. Ben also has reviews on <a href="{ZIL}" target="_blank" rel="noopener">Zillow</a>.</p>''', 6.0, "flow", "06 / Clients", "reviews", gap=.15, flow=True)
     anchors.append((t[0], 432))
     beat('''<p class="eyebrow">The FIND way</p><h2 class="mega2">Find what moves you.</h2><p class="body">Talk to a real human. Get clarity. Move forward.</p>''', 1.1, "b-left", "07 / Next")
     cstart = t[0]
     beat(f'''<p class="eyebrow">Contact Ben</p><h2 class="big">"I am at your service and always available, so don't hesitate to call."</h2>
 <div class="cl"><a href="tel:{TEL}"><span>Call</span>{PHONE}</a><a href="mailto:{EMAIL}"><span>Email</span>{EMAIL}</a><p><span>Office</span>{OFFICE}</p></div>
 <div class="cta"><button class="btn" type="button" data-chat="Talk to Ben">Ask Ben's AI concierge</button></div>
-<p class="legal">Ben Getman, Licensed Associate Real Estate Broker, FIND Real Estate (licensed with FIND Properties), license #10301216790. Equal Housing Opportunity. Details from public sources, deemed reliable but not guaranteed. Film is atmospheric.</p>''', 1.7, "b-contact", "08 / Contact", "contact")
-    beat('''<p class="credit"><a href="https://studio.vshmedia.com" target="_blank" rel="noopener">Powered by VSH Media Studio</a></p>''', 1.0, "b-center b-credit", "09 / Credit", "credit", hold=True)
+''', 1.7, "b-contact", "08 / Contact", "contact")
     end = t[0]
     anchors.append((end, 450))
     revs_ld = [{"@type": "Review", "author": {"@type": "Person", "name": r["name"]}, "datePublished": datetime.datetime.strptime(r["date"], "%B %d, %Y").strftime("%Y-%m-%d"), "reviewRating": {"@type": "Rating", "ratingValue": r["rating"]}, "reviewBody": r["comment"]} for r in reviews]
@@ -164,7 +158,9 @@ def index():
           "worksFor": {"@type": "RealEstateAgent", "name": "FIND Real Estate", "url": "https://www.findrealestate.com"},
           "address": {"@type": "PostalAddress", "streetAddress": "5 West 37th Street, 12th Floor", "addressLocality": "New York", "addressRegion": "NY", "postalCode": "10018"},
           "areaServed": ["Upper East Side", "Yorkville", "Carnegie Hill", "Murray Hill", "Kips Bay"], "aggregateRating": {"@type": "AggregateRating", "ratingValue": 5, "reviewCount": len(reviews)}, "review": revs_ld}
-    bhtml = "\n".join(f'<section class="beat {b["cls"]}"{" id=" + chr(34) + b["id"] + chr(34) if b["id"] else ""} data-a="{b["a"]}" data-b="{b["b"]}" data-chap="{b["chap"]}"{" data-hold" if b["hold"] else ""}><div class="bi">{b["html"]}</div></section>' for b in beats)
+    sec = lambda b: f'<section class="{"flow" if b["flow"] else "beat " + b["cls"]}"{" id=" + chr(34) + b["id"] + chr(34) if b["id"] else ""} data-a="{b["a"]}" data-b="{b["b"]}" data-chap="{b["chap"]}"{" data-hold" if b["hold"] else ""}><div class="bi">{b["html"]}</div></section>'
+    bhtml = "\n".join(sec(b) for b in beats if not b["flow"])
+    fhtml = "\n".join(sec(b) for b in beats if b["flow"])
     tl = json.dumps(dict(anchors=anchors, end=round(end, 3)))
     return HEAD("Ben Getman | Manhattan Real Estate | FIND Real Estate", "Ben Getman, Licensed Associate Real Estate Broker with FIND Real Estate. Upper East Side sales and rentals, one building at a time. 14 five-star client reviews.", "") + f'''
 <body class="home tour"><script type="application/ld+json">{json.dumps(ld)}</script>
@@ -172,7 +168,8 @@ def index():
 <div class="meter" aria-hidden="true"><i id="meterbar"></i><span id="chap">01 / Manhattan</span></div>
 {NAV("")}
 <main class="beats">{bhtml}</main>
-<div id="track" aria-hidden="true"></div>
+<div id="track">{fhtml}</div>
+{FOOT("")}
 <script>window.TOUR={tl}</script>
 <script src="lenis.min.js"></script><script src="main.js" defer></script>{CHAT("")}
 </body></html>'''
