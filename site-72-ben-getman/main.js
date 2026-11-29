@@ -1,65 +1,71 @@
-/* Ben Getman | scroll-scrubbed film (frame sequence on canvas), reveals, form. */
+/* Ben Getman | scroll is the tour: pinned film (frame sequence on canvas) with timed typographic beats. */
 (function(){
-const html=document.documentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const N=451;
-/* smooth scroll (desktop wheel only; touch keeps native momentum) */
+const html=document.documentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,TOUR=window.TOUR;
 let lenis=null;
-if(window.Lenis&&!reduce){lenis=new Lenis({lerp:.085,smoothWheel:true,syncTouch:false});window.__lenis=lenis;
- document.querySelectorAll('a[href^="#"],a[href*="index.html#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href').split('#')[1];const t=id&&document.getElementById(id);if(t&&location.pathname.split('/').pop()!=='homes'&&document.body.classList.contains('home')){e.preventDefault();lenis.scrollTo(t,{offset:-10,duration:1.6})}}))}
-/* film */
-const cv=document.getElementById('film'),poster=document.getElementById('poster');
-let ctx,imgs=[],set='d',cur=0,target=0,lastDrawn=-1,cw=0,ch=0;
-function pickSet(){return (innerWidth/innerHeight<.9||innerWidth<700)?'m':'d'}
-function src(i){return 'media/f/'+set+'/'+String(i+1).padStart(3,'0')+'.webp'}
-function load(){imgs=new Array(N);const order=[],seen=new Set();
- [32,16,8,4,2,1].forEach(s=>{for(let i=0;i<N;i+=s)if(!seen.has(i)){seen.add(i);order.push(i)}});if(!seen.has(N-1))order.push(N-1);
- let k=0,live=0;const MAX=6;
- const next=()=>{while(live<MAX&&k<order.length){const i=order[k++];const im=new Image();im.decoding='async';live++;
-  im.onload=()=>{imgs[i]=im;live--;if(i===0||Math.abs(i-Math.round(cur))<20)lastDrawn=-1;next()};im.onerror=()=>{live--;next()};im.src=src(i)}};next()}
-function size(){const d=Math.min(devicePixelRatio||1,2);cw=cv.width=Math.round(innerWidth*d);ch=cv.height=Math.round(innerHeight*d);lastDrawn=-1}
-function nearest(i){if(imgs[i])return imgs[i];for(let o=1;o<N;o++){if(imgs[i-o])return imgs[i-o];if(imgs[i+o])return imgs[i+o]}return null}
-function draw(f){const i=Math.max(0,Math.min(N-1,Math.round(f)));const im=nearest(i);if(!im)return;
- const iw=im.naturalWidth,ih=im.naturalHeight,s=Math.max(cw/iw,ch/ih),w=iw*s,h=ih*s;
- ctx.drawImage(im,(cw-w)/2,(ch-h)/2,w,h);if(poster&&!poster.classList.contains('gone'))poster.classList.add('gone')}
-if(cv){ctx=cv.getContext('2d',{alpha:false});set=pickSet();if(set==='m'&&poster)poster.src='media/poster-m.jpg';size();load();
- let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const s=pickSet();size();if(s!==set){set=s;load()}},150)})}
-
-/* scroll state */
-const nav=document.querySelector('.nav'),bar=document.getElementById('meterbar'),chap=document.getElementById('chap');
-const chs=[...document.querySelectorAll('[data-chap]')],pars=[...document.querySelectorAll('[data-par]')];
-function prog(){const max=document.documentElement.scrollHeight-innerHeight;return max>0?Math.min(1,Math.max(0,scrollY/max)):0}
-let lastChap='';
-function frame(t){if(lenis)lenis.raf(t);if(html.classList.contains("bc-open")){requestAnimationFrame(frame);return}
- const p=prog();
- /* film ends as the contact section arrives */
- const end=document.getElementById('contact');let fp=p;
- if(end){const stop=end.offsetTop-innerHeight*.2;fp=Math.min(1,Math.max(0,scrollY/stop))}
- target=fp*(N-1);cur+= (target-cur)*(reduce?1:.14);if(Math.abs(target-cur)<.01)cur=target;
- if(ctx){const r=Math.round(cur);if(r!==lastDrawn){draw(cur);lastDrawn=r}}
- if(bar)bar.style.width=(p*100).toFixed(2)+'%';
- if(nav)nav.classList.toggle('solid',scrollY>innerHeight*.6);
- if(chap){let c=chs[0];for(const s of chs){if(s.getBoundingClientRect().top<innerHeight*.55)c=s}const v=c&&c.dataset.chap;if(v&&v!==lastChap){lastChap=v;chap.textContent=v}}
- if(!reduce)for(const el of pars){const r=el.getBoundingClientRect();if(r.bottom<-200||r.top>innerHeight+200)continue;const d=(r.top+r.height/2-innerHeight/2)/innerHeight;el.style.translate='0 '+(d*-60).toFixed(1)+'px'}
- requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
-/* reveals */
+if(window.Lenis&&!reduce){lenis=new Lenis({lerp:.085,smoothWheel:true,syncTouch:false});window.__lenis=lenis}
+/* detail pages: simple reveals */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px',threshold:.08});
 document.querySelectorAll('[data-r]').forEach(el=>io.observe(el));
-setTimeout(()=>document.querySelectorAll('.hero [data-r],.d-hero [data-r]').forEach(el=>el.classList.add('in')),120);
-/* count up */
-const fmt=(n,pre)=>(pre||'')+Math.round(n).toLocaleString('en-US');
-const co=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;co.unobserve(e.target);const el=e.target,to=+el.dataset.count,pre=el.dataset.pre,t0=performance.now();if(reduce)return;
- const step=t=>{const k=Math.min(1,(t-t0)/1600),v=1-Math.pow(1-k,3);el.textContent=fmt(to*v,pre);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}),{threshold:.6});
-document.querySelectorAll('[data-count]').forEach(el=>co.observe(el));
-/* reviews */
-document.querySelectorAll('.rv .more').forEach(b=>b.addEventListener('click',()=>{const f=b.closest('.rv'),o=f.classList.toggle('open');b.setAttribute('aria-expanded',o);b.textContent=o?'Show less':'Read the full review';if(lenis)lenis.resize()}));
-/* lead form: demo, opens a prefilled email to Ben */
-const form=document.getElementById('lead');
-if(form)form.addEventListener('submit',e=>{e.preventDefault();let ok=true;
- form.querySelectorAll('[required]').forEach(i=>{const bad=!i.value.trim()||(i.type==='email'&&!/^\S+@\S+\.\S+$/.test(i.value));i.closest('.fld').classList.toggle('bad',bad);if(bad)ok=false});
- if(!ok)return;const d=new FormData(form);
- const body=`Hi Ben,\n\nI'd like to ${d.get('intent').toLowerCase()}.\n\n${d.get('msg')||''}\n\n${d.get('name')}\n${d.get('email')}\n${d.get('phone')||''}`;
- const m=document.getElementById('mailgo');m.href='mailto:ben@findrealestate.com?subject='+encodeURIComponent('Inquiry from '+d.get('name')+' ('+d.get('intent')+')')+'&body='+encodeURIComponent(body);
- form.querySelector('.ok').hidden=false;form.querySelector('button[type=submit]').textContent='Ready to send';
- try{(window.BEN_LEADS=window.BEN_LEADS||[]).push(Object.fromEntries(d))}catch(_){}})
+setTimeout(()=>document.querySelectorAll('.d-hero [data-r]').forEach(el=>el.classList.add('in')),120);
+if(!TOUR){if(lenis){const f=t=>{lenis.raf(t);requestAnimationFrame(f)};requestAnimationFrame(f)}return}
+/* ---------- tour ---------- */
+const A=TOUR.anchors,END=TOUR.end,FADE=.2;
+let U=html.clientHeight,W0=innerWidth;
+const track=document.getElementById('track');
+function layout(){U=html.clientHeight;track.style.height=Math.ceil(END*U+innerHeight)+'px';if(lenis)lenis.resize()}
+layout();
+addEventListener('resize',()=>{if(innerWidth!==W0||Math.abs(html.clientHeight-U)>160){W0=innerWidth;const s=scrollY/U;layout();scrollTo(0,s*U)}});
+const beats=[...document.querySelectorAll('.beat')].map(el=>({el,a:+el.dataset.a,b:+el.dataset.b,hold:el.hasAttribute('data-hold'),chap:el.dataset.chap,o:-1}));
+function go(id){const b=beats.find(x=>x.el.id===id);if(!b)return false;const y=(b.a+FADE+.02)*U;lenis?lenis.scrollTo(y,{duration:1.4}):scrollTo(0,y);return true}
+document.querySelectorAll('a[href*="#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href').split('#')[1];if(id&&go(id)){e.preventDefault();history.replaceState(null,'','#'+id)}}));
+if(location.hash)setTimeout(()=>go(location.hash.slice(1)),60);
+/* film: frame sequence with a playhead-centered loader. Only frames that are decoded get drawn; the playhead never jumps to a distant stand-in. */
+const cv=document.getElementById('film'),poster=document.getElementById('poster');
+const SETS={d:{dir:'d',n:451},m:{dir:'m24',n:721}};
+let ctx,set,N,imgs,ready,state,cur=0,shown=-1,lastKey='',cw=0,ch=0,dir=1,touch=false,inflight=0,lastTarget=0;
+const pickSet=()=>(innerWidth/innerHeight<.9||innerWidth<700)?'m':'d';
+const MAXQ=matchMedia('(pointer:coarse)').matches?4:6;
+function initSet(k){set=SETS[k];N=set.n;imgs=new Array(N);ready=new Uint8Array(N);state=new Uint8Array(N);inflight=0;shown=-1;lastKey='';pump()}
+function want(){/* next missing frame: dense window ahead of the playhead in scroll direction, a little behind, then a coarse skeleton, then everything */
+ const p=Math.round(cur);
+ for(let o=0;o<90;o++){const i=p+dir*o;if(i>=0&&i<N&&!state[i])return i;if(o<16){const j=p-dir*o;if(j>=0&&j<N&&!state[j])return j}}
+ for(let s of [24,8,1])for(let o=0;o<N;o+=s){const i=(p+dir*o+N*4)%N;if(!state[i]&&i%s===0)return i}
+ for(let i=0;i<N;i++)if(!state[i])return i;return -1}
+function pump(){while(inflight<MAXQ){const i=want();if(i<0)return;state[i]=1;inflight++;const k=set;const im=new Image();im.decoding='async';
+ im.src='media/f/'+k.dir+'/'+String(i+1).padStart(3,'0')+'.webp';
+ const done=ok=>{if(k!==set)return;inflight--;if(ok){imgs[i]=im;ready[i]=1;lastKey=''}else state[i]=0;pump()};
+ (im.decode?im.decode():new Promise((r,j)=>{im.onload=r;im.onerror=j})).then(()=>done(true),()=>done(false))}}
+function size(){const d=Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2);cw=cv.width=Math.round(innerWidth*d);ch=cv.height=Math.round(innerHeight*d);lastKey=''}
+function blit(im,a){const iw=im.naturalWidth,ih=im.naturalHeight,s=Math.max(cw/iw,ch/ih),w=iw*s,h=ih*s;ctx.globalAlpha=a;ctx.drawImage(im,(cw-w)/2,(ch-h)/2,w,h)}
+function render(f){/* advance toward f only through decoded frames */
+ let i=Math.floor(f);if(!ready[i]){const from=shown<0?i:shown,st=i>from?-1:1;let k=i;while(k!==from&&!ready[k])k+=st;if(!ready[k]){let o=1;while(o<N&&!ready[i-o]&&!ready[i+o])o++;if(shown>=0||o>6)return;k=ready[i-o]?i-o:i+o}i=k;f=i}
+ const fr=f-i,j=Math.min(N-1,i+1),blend=fr>.02&&ready[j]&&j!==i;const key=i+':'+(blend?Math.round(fr*20):0);if(key===lastKey)return;lastKey=key;
+ blit(imgs[i],1);if(blend)blit(imgs[j],fr);ctx.globalAlpha=1;shown=i;if(poster&&!poster.classList.contains('gone'))poster.classList.add('gone')}
+ctx=cv.getContext('2d',{alpha:false});let sk=pickSet();if(sk==='m'&&poster)poster.src='media/poster-m.jpg';size();initSet(sk);
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const s=pickSet();size();if(SETS[s]!==set){const fr=cur/(N-1);initSet(s);cur=fr*(N-1)}},150)});
+addEventListener('touchstart',()=>{touch=true},{passive:true});addEventListener('wheel',()=>{touch=false},{passive:true});
+function frameAt(s){/* anchors are in source frames of a 451 frame timeline; return 0..1 */
+ let f;if(s<=A[0][0])f=A[0][1];else{f=A[A.length-1][1];for(let i=1;i<A.length;i++){if(s<=A[i][0]){const [s0,f0]=A[i-1],[s1,f1]=A[i];f=f0+(f1-f0)*(s-s0)/(s1-s0);break}}}return f/450}
+/* loop */
+const bar=document.getElementById('meterbar'),chap=document.getElementById('chap');let lastChap='';
+function loop(t){if(lenis)lenis.raf(t);
+ if(!html.classList.contains('bc-open')){
+ const s=Math.max(0,scrollY/U);
+ const target=frameAt(s)*(N-1);if(target!==lastTarget){dir=target>lastTarget?1:-1;lastTarget=target}
+ const k=reduce?1:(touch?.6:.3);cur+=(target-cur)*k;if(Math.abs(target-cur)<.02)cur=target;
+ render(Math.max(0,Math.min(N-1,cur)));if(inflight<MAXQ)pump();
+ let act=null;
+ for(const b of beats){let o;if(s<b.a||s>b.b&&!b.hold)o=0;else{const i=Math.min(1,(s-b.a)/FADE),e=b.hold?1:Math.min(1,(b.b-s)/FADE);o=Math.max(0,Math.min(i,e))}
+  if(b.a===0)o=s<=b.b?Math.min(1,(b.b-s)/FADE):0;
+  if(o>.5)act=b;
+  if(Math.abs(o-b.o)>.003||(o===0&&b.o!==0)||(o===1&&b.o!==1)){b.o=o;const q=reduce?0:(1-o);const dir=(s<b.a+FADE)?1:-1;
+   b.el.style.opacity=o.toFixed(3);b.el.style.transform=q?`translate3d(0,${(q*dir*34).toFixed(1)}px,0)`:'none';
+   b.el.style.filter=q>.02&&!reduce?`blur(${(q*6).toFixed(1)}px)`:'none';b.el.classList.toggle('on',o>.05)}}
+ if(act&&act.chap!==lastChap){lastChap=act.chap;chap.textContent=act.chap}
+ bar.style.width=(Math.min(1,s/END)*100).toFixed(2)+'%';
+ html.classList.toggle('bc-hide',s<1.0);
+}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__film=()=>({shown,cur:+cur.toFixed(2),N,loaded:ready.reduce((a,b)=>a+b,0)});
 })();

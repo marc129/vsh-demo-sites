@@ -86,119 +86,94 @@ FOOT = lambda pre: f'''<footer class="foot"><div class="f-logo">{LOGO}</div>
 FB = open(D / 'feedbucket.html').read()
 CHAT = lambda pre: f'''<script>window.BEN_PRE="{pre}"</script><script src="{pre}chat.js" defer></script>'''
 
+import re as _re
+def chunks(text, limit=520):
+    parts = _re.findall(r'.+?(?:[.!?](?:\s+|$)|$)', text, flags=_re.S)
+    parts = [p for p in parts if p]
+    out, cur = [], ""
+    for p in parts:
+        if cur and len(cur) + len(p) > limit: out.append(cur); cur = p
+        else: cur += p
+    if cur: out.append(cur)
+    assert "".join(out) == text
+    return out
+
 def index():
-    revs = "\n".join(rev(i, r) for i, r in enumerate(reviews))
-    cards = "\n".join(card(l) for l in LISTINGS)
-    rec = "\n".join(f'<li data-r><span class="ra">{E(a)}</span><span class="ru">#{E(u)}</span><span class="rh">{E(h)}</span><span class="rp">{E(p) if p else "Sold"}</span></li>' for a, u, p, h in RECORD)
-    ld = {"@context": "https://schema.org", "@type": "RealEstateAgent", "name": "Ben Getman", "jobTitle": "Licensed Associate Real Estate Broker",
-          "telephone": "+1-646-801-8081", "email": EMAIL, "image": "media/ben.png", "worksFor": {"@type": "RealEstateAgent", "name": "FIND Real Estate", "url": "https://www.findrealestate.com"},
+    beats = []   # (id, start, end, html, cls, chap)
+    t = [0.0]
+    def beat(html, dur, cls="", chap="", bid="", gap=.12, hold=False):
+        s = t[0]; e = s + dur; beats.append(dict(id=bid, a=round(s, 3), b=round(e, 3), html=html, cls=cls, chap=chap, hold=hold)); t[0] = e + gap; return s
+    anchors = [(0, 0)]
+    # 1 aerial: name + FIND
+    beat(f'''<p class="eyebrow">Licensed Associate Real Estate Broker</p>
+<h1 class="mega"><span>Ben</span><span>Getman</span></h1>
+<p class="lede">Manhattan, one building at a time.</p>
+<div class="cta"><a class="btn" href="tel:{TEL}">Call {PHONE}</a><button class="btn ghost" type="button" data-chat="">Ask Ben's AI concierge</button></div>
+<p class="cue">Scroll to tour</p>''', 1.05, "b-hero", "01 / Manhattan", "top", gap=.35)
+    # 2 terrace
+    anchors.append((t[0], 90))
+    beat('''<p class="eyebrow">Upper East Side · FIND Real Estate</p><h2 class="big">Over 20 years, building relationships with Manhattan.</h2>
+<p class="body">The doormen. The supers. The board members. The neighbors who have been there since the 90s.</p><p class="src">From Ben's own site, thenewyorkagent.com</p>''', 1.25, "b-left", "02 / Terrace")
+    beat('''<div class="stats"><div><b>$1,393,750</b><span>Average sold price</span></div><div><b>$3,698</b><span>Average rented price</span></div><div><b>14</b><span>Five-star reviews</span></div></div>
+<p class="src">From Ben's FIND Real Estate agent profile</p>''', 1.05, "b-low", "02 / Terrace")
+    # 3 living: approach + quote
+    anchors.append((t[0], 150))
+    beat('''<p class="eyebrow">How Ben works</p><h2 class="big">"Above all else, I am LOYAL."</h2>
+<figure class="portrait"><picture><source type="image/webp" srcset="media/ben-portrait-1x.webp 1x, media/ben-portrait-2x.webp 2x, media/ben-portrait-3x.webp 3x"><img src="media/ben-portrait-2x.png" width="112" height="112" alt="Ben Getman"></picture><figcaption>Ben Getman<span>Associate Real Estate Broker</span></figcaption></figure>
+<p class="body">"I believe in reality! Good or bad, I am direct because it's your decision." He can guide you through every step, or you can sit back until it is time for a decision or a signature.</p>''', 1.3, "b-left", "03 / Living")
+    beat('''<blockquote class="q">"I know nearly every property from the East 60s to 80s. Not just the listings, but the personalities."</blockquote><p class="src">Ben Getman</p>''', 1.2, "b-center", "03 / Living")
+    # 4 kitchen / dining: homes as lines
+    anchors.append((t[0], 212))
+    def line(l):
+        f = " · ".join(f"{a} {b.lower()}" for a, b in facts(l))
+        return f'<a class="hl" href="homes/{l["slug"]}.html"><span class="hp">{E(l["price"])}</span><span class="ha">{E(l["n"])}, {E(l["u"])}</span><span class="hm">{E(l["status"])} · {E(l["hood"])}{" · " + E(f) if f else ""}</span></a>'
+    sold = [l for l in LISTINGS if l["status"] == "Sold"]; avail = [l for l in LISTINGS if l["status"] != "Sold"]
+    beat(f'''<p class="eyebrow">Recent sales, seller represented</p><div class="hls">{"".join(line(l) for l in sold)}</div>
+<p class="src">Per Zillow and RealtyHop. The film is atmospheric and does not show these homes.</p>''', 1.5, "b-low", "04 / Kitchen", "homes")
+    beat(f'''<p class="eyebrow">Listed by Ben</p><div class="hls">{"".join(line(l) for l in avail)}</div>
+<p class="src">As shown on Zillow. Availability can change; ask Ben for the current status.</p>''', 1.35, "b-low", "04 / Dining")
+    # 5 neighborhoods
+    anchors.append((t[0], 288))
+    beat('''<p class="eyebrow">Neighborhoods</p><ul class="nb"><li>Upper East Side</li><li>Yorkville</li><li>Carnegie Hill</li><li>Murray Hill &amp; Kips Bay</li></ul>
+<p class="body">Six sellers represented at 401 East 86th Street alone.</p><p class="src">RealtyHop transaction history and FIND Real Estate</p>
+<button class="tl" type="button" data-chat="Where does Ben work?">Ask about a neighborhood</button>''', 1.4, "b-left", "05 / Neighborhoods", "areas")
+    # 6 reviews, one at a time
+    anchors.append((t[0], 302))
+    beat('''<p class="eyebrow">Client reviews</p><h2 class="big">Fourteen reviews. Every one five stars.</h2><p class="src">From findrealestate.com/agents/bengetman, in the clients' own words</p>''', 1.0, "b-center", "06 / Clients", "reviews")
+    for i, r in enumerate(reviews):
+        cs = chunks(r["comment"])
+        for j, c in enumerate(cs):
+            n = len(c); size = "xl" if n < 90 else "l" if n < 260 else "m"
+            part = f' · part {j+1} of {len(cs)}' if len(cs) > 1 else ''
+            beat(f'''<blockquote class="rq {size}">{"" if j == 0 else "<span class=c>…</span>"}{E(c.strip())}</blockquote>
+<p class="who"><b>{E(r["name"])}</b><span>{fdate(r["date"])}</span><span>Review {i+1} of {len(reviews)}{part}</span></p>''', .6 + n / 650, "b-rev", "06 / Clients", gap=.16)
+    anchors.append((t[0], 432))
+    beat('''<p class="eyebrow">The FIND way</p><h2 class="mega2">Find what moves you.</h2><p class="body">Talk to a real human. Get clarity. Move forward.</p>''', 1.1, "b-left", "07 / Next")
+    cstart = t[0]
+    beat(f'''<p class="eyebrow">Contact Ben</p><h2 class="big">"I am at your service and always available, so don't hesitate to call."</h2>
+<div class="cl"><a href="tel:{TEL}"><span>Call</span>{PHONE}</a><a href="mailto:{EMAIL}"><span>Email</span>{EMAIL}</a><p><span>Office</span>{OFFICE}</p></div>
+<div class="cta"><button class="btn" type="button" data-chat="Talk to Ben">Ask Ben's AI concierge</button></div>
+<p class="legal">Ben Getman, Licensed Associate Real Estate Broker, FIND Real Estate (licensed with FIND Properties), license #10301216790. Equal Housing Opportunity. Details from public sources, deemed reliable but not guaranteed. Film is atmospheric. Concept by VSH Media.</p>''', 1.7, "b-contact", "08 / Contact", "contact", hold=True)
+    end = t[0]
+    anchors.append((end, 450))
+    revs_ld = [{"@type": "Review", "author": {"@type": "Person", "name": r["name"]}, "datePublished": datetime.datetime.strptime(r["date"], "%B %d, %Y").strftime("%Y-%m-%d"), "reviewRating": {"@type": "Rating", "ratingValue": r["rating"]}, "reviewBody": r["comment"]} for r in reviews]
+    ld = {"@context": "https://schema.org", "@type": "RealEstateAgent", "name": "Ben Getman", "jobTitle": "Licensed Associate Real Estate Broker", "telephone": "+1-646-801-8081", "email": EMAIL,
+          "worksFor": {"@type": "RealEstateAgent", "name": "FIND Real Estate", "url": "https://www.findrealestate.com"},
           "address": {"@type": "PostalAddress", "streetAddress": "5 West 37th Street, 12th Floor", "addressLocality": "New York", "addressRegion": "NY", "postalCode": "10018"},
-          "areaServed": ["Upper East Side", "Yorkville", "Carnegie Hill", "Murray Hill", "Kips Bay"],
-          "aggregateRating": {"@type": "AggregateRating", "ratingValue": 5, "reviewCount": len(reviews)},
-          "review": [{"@type": "Review", "author": {"@type": "Person", "name": r["name"]}, "datePublished": datetime.datetime.strptime(r["date"], "%B %d, %Y").strftime("%Y-%m-%d"), "reviewRating": {"@type": "Rating", "ratingValue": r["rating"]}, "reviewBody": r["comment"]} for r in reviews]}
+          "areaServed": ["Upper East Side", "Yorkville", "Carnegie Hill", "Murray Hill", "Kips Bay"], "aggregateRating": {"@type": "AggregateRating", "ratingValue": 5, "reviewCount": len(reviews)}, "review": revs_ld}
+    bhtml = "\n".join(f'<section class="beat {b["cls"]}"{" id=" + chr(34) + b["id"] + chr(34) if b["id"] else ""} data-a="{b["a"]}" data-b="{b["b"]}" data-chap="{b["chap"]}"{" data-hold" if b["hold"] else ""}><div class="bi">{b["html"]}</div></section>' for b in beats)
+    tl = json.dumps(dict(anchors=anchors, end=round(end, 3)))
     return HEAD("Ben Getman | Manhattan Real Estate | FIND Real Estate", "Ben Getman, Licensed Associate Real Estate Broker with FIND Real Estate. Upper East Side sales and rentals, one building at a time. 14 five-star client reviews.", "") + f'''
-<body class="home"><script type="application/ld+json">{json.dumps(ld)}</script>
+<body class="home tour"><script type="application/ld+json">{json.dumps(ld)}</script>
 <div class="stage" aria-hidden="true"><canvas id="film"></canvas><img class="poster" id="poster" src="media/poster.jpg" alt=""><div class="scrim"></div><div class="grain"></div></div>
 <div class="meter" aria-hidden="true"><i id="meterbar"></i><span id="chap">01 / Manhattan</span></div>
 {NAV("")}
-<main id="top">
-<section class="hero ch" data-chap="01 / Manhattan">
-  <p class="eyebrow" data-r>Licensed Associate Real Estate Broker · FIND Real Estate</p>
-  <h1 class="mega" data-r><span>Ben</span><span>Getman</span></h1>
-  <p class="lede" data-r>Manhattan, one building at a time.</p>
-  <div class="hero-cta" data-r><a class="btn" href="#contact">Start a conversation</a><button class="btn ghost" type="button" data-chat="">Ask Ben's AI concierge</button></div>
-  <p class="cue" aria-hidden="true">Scroll to move through the city</p>
-</section>
-
-<section class="ch intro" data-chap="02 / Arrival">
-  <p class="eyebrow" data-r>In his words</p>
-  <h2 class="big" data-r data-par>"I know nearly every property from the East 60s to 80s. Not just the listings, but the personalities."</h2>
-  <p class="body" data-r>Ben has spent over 20 years building relationships with Manhattan. The doormen, the supers, the board members, the neighbors who have been there since the 90s. He remembers how blocks looked before the renovations, which buildings had issues, and which co-op boards are reasonable. That street-level knowledge becomes your advantage.</p>
-  <p class="src" data-r>From Ben's own site, thenewyorkagent.com</p>
-</section>
-
-<section class="ch stats" data-chap="03 / Record">
-  <div class="sgrid">
-    <div data-r><b data-count="1393750" data-pre="$">$1,393,750</b><span>Average sold price</span></div>
-    <div data-r><b data-count="14">14</b><span>Five-star client reviews</span></div>
-    <div data-r><b data-count="3698" data-pre="$">$3,698</b><span>Average rented price</span></div>
-    <div data-r><b>4 + 2</b><span>Homes sold and rented with FIND</span></div>
-  </div>
-  <p class="src" data-r>Figures from Ben's FIND Real Estate agent profile.</p>
-</section>
-
-<section class="ch approach" data-chap="04 / Approach">
-  <div class="ap-l">
-    <p class="eyebrow" data-r>How Ben works</p>
-    <h2 class="big" data-r data-par>Above all else, loyal.</h2>
-    <figure class="portrait" data-r><img src="media/ben.png" alt="Ben Getman" width="200" height="200"><figcaption>Ben Getman<br><span>Associate Real Estate Broker</span></figcaption></figure>
-  </div>
-  <ol class="steps">
-    <li data-r><span>01</span><div><h3>Your side of the table</h3><p>"Have my loyalties and fiduciary responsibilities belong to YOU!" Any real estate experience in New York can be tiresome, time-consuming, even terrifying. Ben takes the pressure and responsibility off of you.</p></div></li>
-    <li data-r><span>02</span><div><h3>The facts, good or bad</h3><p>"I believe in reality! Good or bad, I am direct because it's your decision. YOU need the facts."</p></div></li>
-    <li data-r><span>03</span><div><h3>Your pace</h3><p>He can guide you through every step, or you can simply sit back until it is time for a decision or a signature.</p></div></li>
-    <li data-r><span>04</span><div><h3>For the long run</h3><p>"Your referrals next month, next year and over the course of our lives is how I succeed."</p></div></li>
-  </ol>
-</section>
-
-<section class="ch homes panel" id="homes" data-chap="05 / Homes">
-  <div class="sec-h"><p class="eyebrow" data-r>Homes</p><h2 class="big" data-r>Recent sales and listings</h2>
-  <p class="body" data-r>A selection of Ben's recent work on the Upper East Side and in Murray Hill. Open any home for the details.</p></div>
-  <div class="lgrid">{cards}</div>
-  <p class="src">Details from Zillow and RealtyHop public records. Photography shown is atmospheric and does not depict these homes.</p>
-</section>
-
-<section class="ch record panel" data-chap="06 / Buildings">
-  <div class="sec-h"><p class="eyebrow" data-r>Building by building</p><h2 class="big" data-r data-par>Sellers he has represented</h2>
-  <p class="body" data-r>Earlier sales where Ben represented the seller, including six homes at 401 East 86th Street.</p></div>
-  <ul class="rlist">{rec}</ul>
-  <p class="src" data-r>Source: <a href="{RH}" target="_blank" rel="noopener">RealtyHop</a> transaction history, filed under Ben's prior firm, Level Group, which joined FIND Real Estate in December 2025.</p>
-</section>
-
-<section class="ch areas" id="areas" data-chap="07 / Neighborhoods">
-  <div class="sec-h"><p class="eyebrow" data-r>Neighborhoods</p><h2 class="big" data-r>Where Ben works</h2></div>
-  <div class="agrid">
-    <article data-r><h3>Upper East Side</h3><p>His home market. The East 60s through the 80s, building by building, with recent sales on East 72nd, East 82nd and East 94th Streets.</p><button type="button" class="tl" data-chat="Tell me about the Upper East Side">Ask about the Upper East Side</button></article>
-    <article data-r><h3>Yorkville</h3><p>East of Third Avenue in the upper 70s to 90s. Ben has represented six sellers at 401 East 86th Street alone.</p><button type="button" class="tl" data-chat="Tell me about Yorkville">Ask about Yorkville</button></article>
-    <article data-r><h3>Carnegie Hill</h3><p>Upper 80s and 90s near Museum Mile, including a sale at 115 East 87th Street.</p><button type="button" class="tl" data-chat="Tell me about Carnegie Hill">Ask about Carnegie Hill</button></article>
-    <article data-r><h3>Murray Hill &amp; Kips Bay</h3><p>Named by FIND among the areas where Ben has recently closed deals, close to FIND's office on West 37th Street.</p><button type="button" class="tl" data-chat="Tell me about Murray Hill">Ask about Murray Hill</button></article>
-  </div>
-</section>
-
-<section class="ch quote" data-chap="08 / Clients">
-  <figure data-r data-par><blockquote>"He really knows the market and he really knows all the buildings."</blockquote><figcaption>Sherri S. · November 2, 2025</figcaption></figure>
-</section>
-
-<section class="ch reviews panel" id="reviews" data-chap="08 / Clients">
-  <div class="sec-h"><p class="eyebrow" data-r>Client reviews</p><h2 class="big" data-r>Fourteen reviews. Every one five stars.</h2>
-  <p class="body" data-r>Every review from Ben's FIND Real Estate profile, shown in full and in the clients' own words.</p></div>
-  <div class="rgrid">{revs}</div>
-  <p class="src">Source: <a href="https://www.findrealestate.com/agents/bengetman" target="_blank" rel="noopener">findrealestate.com/agents/bengetman</a>. Ben also has reviews on <a href="{ZIL}" target="_blank" rel="noopener">Zillow</a>.</p>
-</section>
-
-<section class="ch moves" data-chap="09 / Next">
-  <p class="eyebrow" data-r>The FIND way</p>
-  <h2 class="mega2" data-r data-par>Find what moves you.</h2>
-  <div class="three"><div data-r><span>01</span><b>Talk to a real human.</b></div><div data-r><span>02</span><b>Get clarity.</b></div><div data-r><span>03</span><b>Move forward.</b></div></div>
-</section>
-
-<section class="ch contact panel" id="contact" data-chap="10 / Contact">
-  <div class="c-l"><p class="eyebrow" data-r>Contact</p><h2 class="big" data-r>"I am at your service and always available, so don't hesitate to call."</h2>
-    <div class="c-lines" data-r><a href="tel:{TEL}"><span>Call</span>{PHONE}</a><a href="mailto:{EMAIL}"><span>Email</span>{EMAIL}</a><p><span>Office</span>{OFFICE}</p></div></div>
-  <form class="lead" id="lead" novalidate data-r>
-    <fieldset class="seg"><legend>I'd like to</legend><label><input type="radio" name="intent" value="Buy" checked><span>Buy</span></label><label><input type="radio" name="intent" value="Sell"><span>Sell</span></label><label><input type="radio" name="intent" value="Rent"><span>Rent</span></label></fieldset>
-    <label class="fld"><span>Name</span><input name="name" required autocomplete="name"></label>
-    <label class="fld"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
-    <label class="fld"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>
-    <label class="fld"><span>Neighborhood, building or timing</span><textarea name="msg" rows="3"></textarea></label>
-    <button class="btn" type="submit">Send to Ben</button>
-    <p class="ok" role="status" hidden>Thank you. Your note is ready for Ben. <a id="mailgo" href="#">Open it in your email</a> to send, or call {PHONE}.</p>
-  </form>
-</section>
-</main>
-{FOOT("")}
+<main class="beats">{bhtml}</main>
+<div id="track" aria-hidden="true"></div>
+<script>window.TOUR={tl}</script>
 <script src="lenis.min.js"></script><script src="main.js" defer></script>{CHAT("")}
 </body></html>'''
+
 
 def detail(l):
     pre = "../"

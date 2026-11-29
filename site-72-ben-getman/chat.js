@@ -83,8 +83,5 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 $(".bc-form").onsubmit=e=>{e.preventDefault();const i=$(".bc-form input");send(i.value);i.value=""};
 document.querySelectorAll("[data-chat]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();open();const q=a.dataset.chat;if(q)setTimeout(()=>{const w=setInterval(()=>{if(!busy){clearInterval(w);send(q)}},200)},300)}));
 window.BenChat={open,send,close};
-/* hide the launcher over the hero and while a form is in view on phones */
-if("IntersectionObserver" in window){let heroOn=true;const vis=new Set();const upd=()=>document.documentElement.classList.toggle("bc-hide",heroOn||(vis.size>0&&innerWidth<=640));
- const h=document.querySelector(".hero");if(h)new IntersectionObserver(es=>{heroOn=es[0].intersectionRatio>.5;upd()},{threshold:[0,.5,1]}).observe(h);else heroOn=false;
- const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));upd()});document.querySelectorAll("form.lead").forEach(f=>io.observe(f));upd()}
+if(!window.TOUR){/* detail pages: launcher always available */}
 })();
