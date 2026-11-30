@@ -101,8 +101,8 @@ def chunks(text, limit=520):
 def index():
     beats = []   # (id, start, end, html, cls, chap)
     t = [0.0]
-    def beat(html, dur, cls="", chap="", bid="", gap=.12, hold=False, flow=False, ben=False):
-        s = t[0]; e = s + dur; beats.append(dict(id=bid, a=round(s, 3), b=round(e, 3), html=html, cls=cls, chap=chap, hold=hold, flow=flow, ben=ben)); t[0] = e + gap; return s
+    def beat(html, dur, cls="", chap="", bid="", gap=.12, hold=False, flow=False):
+        s = t[0]; e = s + dur; beats.append(dict(id=bid, a=round(s, 3), b=round(e, 3), html=html, cls=cls, chap=chap, hold=hold, flow=flow)); t[0] = e + gap; return s
     anchors = [(0, 0)]
     # 1 aerial: name + FIND
     beat(f'''<p class="eyebrow">Licensed Associate Real Estate Broker</p>
@@ -119,8 +119,8 @@ def index():
     # 3 living: approach + quote
     anchors.append((t[0], 150))
     beat('''<p class="eyebrow">How Ben works</p><h2 class="big">"Above all else, I am LOYAL."</h2>
-<p class="body">"I believe in reality! Good or bad, I am direct because it's your decision." He can guide you through every step, or you can sit back until it is time for a decision or a signature.</p><!--out--><figure class="portrait"><picture><source type="image/webp" srcset="media/ben-portrait-1x.webp 1x, media/ben-portrait-2x.webp 2x, media/ben-portrait-3x.webp 3x"><img src="media/ben-portrait-2x.png" width="112" height="112" alt="Ben Getman"></picture><figcaption>Ben Getman<span>Associate Real Estate Broker</span></figcaption></figure>''', 1.3, "b-left", "03 / Living")
-    beat('''<blockquote class="q">"I know nearly every property from the East 60s to 80s. Not just the listings, but the personalities."</blockquote><p class="src">Ben Getman</p>''', 1.2, "b-center", "03 / Living", ben=True)
+<p class="body">"I believe in reality! Good or bad, I am direct because it's your decision." He can guide you through every step, or you can sit back until it is time for a decision or a signature.</p><!--out--><figure class="portrait"><span class="pface"><picture><source type="image/webp" srcset="media/ben-portrait-1x.webp 1x, media/ben-portrait-2x.webp 2x, media/ben-portrait-3x.webp 3x"><img id="pimg" src="media/ben-portrait-2x.png" width="112" height="112" alt="Ben Getman"></picture><canvas id="pfx" aria-hidden="true"></canvas><canvas id="pdust" aria-hidden="true"></canvas></span><figcaption>Ben Getman<span>Associate Real Estate Broker</span></figcaption></figure>''', 1.3, "b-left", "03 / Living")
+    beat('''<blockquote class="q">"I know nearly every property from the East 60s to 80s. Not just the listings, but the personalities."</blockquote><p class="src">Ben Getman</p>''', 1.2, "b-center", "03 / Living")
     # 4 kitchen / dining: homes as lines
     anchors.append((t[0], 212))
     def line(l):
@@ -144,7 +144,7 @@ def index():
 <div class="rgrid">{revs}</div>
 <p class="src">Source: <a href="https://www.findrealestate.com/agents/bengetman" target="_blank" rel="noopener">findrealestate.com/agents/bengetman</a>. Ben also has reviews on <a href="{ZIL}" target="_blank" rel="noopener">Zillow</a>.</p>''', 6.0, "flow", "06 / Clients", "reviews", gap=.15, flow=True)
     anchors.append((t[0], 432))
-    beat('''<p class="eyebrow">The FIND way</p><h2 class="mega2">Find what moves you.</h2><p class="body">Talk to a real human. Get clarity. Move forward.</p>''', 1.1, "b-left", "07 / Next", ben=True)
+    beat('''<p class="eyebrow">The FIND way</p><h2 class="mega2">Find what moves you.</h2><p class="body">Talk to a real human. Get clarity. Move forward.</p>''', 1.1, "b-left", "07 / Next")
     cstart = t[0]
     beat(f'''<p class="eyebrow">Contact Ben</p><h2 class="big">"I am at your service and always available, so don't hesitate to call."</h2>
 <div class="cl"><a href="tel:{TEL}"><span>Call</span>{PHONE}</a><a href="mailto:{EMAIL}"><span>Email</span>{EMAIL}</a><p><span>Office</span>{OFFICE}</p></div>
@@ -157,14 +157,13 @@ def index():
           "worksFor": {"@type": "RealEstateAgent", "name": "FIND Real Estate", "url": "https://www.findrealestate.com"},
           "address": {"@type": "PostalAddress", "streetAddress": "5 West 37th Street, 12th Floor", "addressLocality": "New York", "addressRegion": "NY", "postalCode": "10018"},
           "areaServed": ["Upper East Side", "Yorkville", "Carnegie Hill", "Murray Hill", "Kips Bay"], "aggregateRating": {"@type": "AggregateRating", "ratingValue": 5, "reviewCount": len(reviews)}, "review": revs_ld}
-    sec = lambda b: f'<section class="{"flow" if b["flow"] else "beat " + b["cls"]}"{" id=" + chr(34) + b["id"] + chr(34) if b["id"] else ""} data-a="{b["a"]}" data-b="{b["b"]}" data-chap="{b["chap"]}"{" data-hold" if b["hold"] else ""}{" data-ben" if b.get("ben") else ""}><div class="bi">{b["html"].split("<!--out-->")[0]}</div>{b["html"].split("<!--out-->")[1] if "<!--out-->" in b["html"] else ""}</section>'
+    sec = lambda b: f'<section class="{"flow" if b["flow"] else "beat " + b["cls"]}"{" id=" + chr(34) + b["id"] + chr(34) if b["id"] else ""} data-a="{b["a"]}" data-b="{b["b"]}" data-chap="{b["chap"]}"{" data-hold" if b["hold"] else ""}><div class="bi">{b["html"].split("<!--out-->")[0]}</div>{b["html"].split("<!--out-->")[1] if "<!--out-->" in b["html"] else ""}</section>'
     bhtml = "\n".join(sec(b) for b in beats if not b["flow"])
     fhtml = "\n".join(sec(b) for b in beats if b["flow"])
     tl = json.dumps(dict(anchors=anchors, end=round(end, 3)))
     return HEAD("Ben Getman | Manhattan Real Estate | FIND Real Estate", "Ben Getman, Licensed Associate Real Estate Broker with FIND Real Estate. Upper East Side sales and rentals, one building at a time. 14 five-star client reviews.", "") + f'''
 <body class="home tour"><script type="application/ld+json">{json.dumps(ld)}</script>
 <div class="stage" aria-hidden="true"><canvas id="film"></canvas><img class="poster" id="poster" src="media/poster.jpg" alt=""><div class="scrim"></div><div class="grain"></div></div>
-<div class="ben" id="ben" aria-hidden="true"><img id="benimg" src="media/ben-portrait-3x.webp" width="112" height="112" alt="" decoding="async"><canvas id="benfx"></canvas><canvas id="bendust"></canvas></div>
 <div class="meter" aria-hidden="true"><i id="meterbar"></i><span id="chap">01 / Manhattan</span></div>
 {NAV("")}
 <main class="beats">{bhtml}</main>
