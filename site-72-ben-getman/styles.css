@@ -169,13 +169,21 @@ img{display:block;max-width:100%}
 .menu-btn i:before{top:0}.menu-btn i:after{top:7px}
 .menu-btn[aria-expanded=true] i:before{top:3.5px;transform:rotate(45deg)}.menu-btn[aria-expanded=true] i:after{top:3.5px;transform:rotate(-45deg)}
 .menu-btn:focus-visible{outline:1px solid var(--paper);outline-offset:6px}
-.menu{position:fixed;top:calc(68px + env(safe-area-inset-top));right:var(--pad);width:min(340px,calc(100vw - 32px));display:flex;flex-direction:column;padding:10px 28px 22px;background:rgba(8,9,9,.86);border:1px solid rgba(255,255,255,.12);text-shadow:none;opacity:0;transform:translateY(-8px);transition:opacity .3s var(--ease),transform .3s var(--ease)}
-.menu[hidden]{display:none}.menu.open{opacity:1;transform:none}
-.menu a{display:block;padding:17px 0;border-bottom:1px solid var(--line);font:500 22px/1 var(--sans);letter-spacing:-.01em;color:var(--paper)}
-.menu a:hover,.menu a:focus-visible{color:#fff;padding-left:6px;transition:padding .3s var(--ease)}
-.menu .m-tel{display:flex;gap:16px;align-items:baseline;border-bottom:0;padding-top:20px;font-size:16px;letter-spacing:.02em}
-.menu .m-tel span{font:600 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
-@media (max-width:640px){.menu{left:16px;right:16px;width:auto;top:calc(60px + env(safe-area-inset-top))}.menu-btn{gap:10px}.menu-btn .mb-t{font-size:11px;letter-spacing:.18em}}
+.nav>.brand,.nav>.call,.nav>.menu-btn{position:relative;z-index:2}
+html.menu-open .nav{z-index:2147483646;text-shadow:none}
+.menu{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:calc(118px + env(safe-area-inset-top)) var(--pad) calc(56px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;text-shadow:none;
+ background:radial-gradient(130% 100% at 100% 0%,rgba(16,17,17,.66) 0%,rgba(7,8,8,.8) 55%,rgba(4,5,5,.88) 100%);-webkit-backdrop-filter:blur(16px) saturate(.8);backdrop-filter:blur(16px) saturate(.8);
+ clip-path:circle(0px at var(--mx,calc(100% - 60px)) var(--my,40px));transition:clip-path .5s cubic-bezier(.7,0,.3,1)}
+.menu[hidden]{display:none}
+.menu.open{clip-path:circle(var(--mr,160vmax) at var(--mx,calc(100% - 60px)) var(--my,40px));transition:clip-path .7s cubic-bezier(.77,0,.18,1)}
+.menu a{display:block;max-width:100%;color:var(--paper);font:400 min(7.4vw,11.5vh)/1.04 var(--sans);letter-spacing:-.035em;padding:.04em 0;opacity:0;transform:translateY(42px);transition:opacity .22s ease,transform .3s var(--ease),color .35s var(--ease)}
+.menu.open a{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .9s var(--ease),color .35s var(--ease)}
+.menu.open a:nth-child(1){transition-delay:.2s,.2s,0s}.menu.open a:nth-child(2){transition-delay:.27s,.27s,0s}.menu.open a:nth-child(3){transition-delay:.34s,.34s,0s}.menu.open a:nth-child(4){transition-delay:.41s,.41s,0s}.menu.open a:nth-child(5){transition-delay:.52s,.52s,0s}
+.menu:hover a{color:rgba(244,241,234,.42)}.menu a:hover,.menu a:focus-visible{color:#fff;outline:none}
+.menu .m-tel{display:flex;gap:18px;align-items:baseline;margin-top:clamp(30px,7vh,76px);padding-top:22px;border-top:1px solid rgba(255,255,255,.22);min-width:min(420px,100%);font:500 15px/1 var(--sans);letter-spacing:.06em}
+.menu .m-tel span{font:600 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+@media (max-width:640px){.menu{padding:calc(104px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom))}.menu a{font-size:clamp(36px,10.6vw,52px);line-height:1.12}.menu .m-tel{min-width:100%;font-size:14px}.menu-btn{gap:10px}.menu-btn .mb-t{font-size:11px;letter-spacing:.18em}}
+@media (prefers-reduced-motion:reduce){.menu,.menu.open,.menu a,.menu.open a{transition:none!important}}
 /* contact: on-film box with the Buy / Sell / Rent form, scrolls in after the tour */
 .contact-blk{position:relative;z-index:3;margin:0 var(--pad) 48px;scroll-margin-top:80px}
 .contact-blk .bi{max-width:none;display:grid;grid-template-columns:1fr minmax(0,460px);gap:clamp(32px,5vw,80px);align-items:start}

@@ -3,15 +3,21 @@
 const html=document.documentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,TOUR=window.TOUR;
 let lenis=null;
 if(window.Lenis&&!reduce){lenis=new Lenis({lerp:.085,smoothWheel:true,syncTouch:false});window.__lenis=lenis}
-/* collapsed site menu (every width) */
-(function(){const btn=document.querySelector('.menu-btn'),menu=document.getElementById('site-menu');if(!btn||!menu)return;const lab=btn.querySelector('.mb-t');
- const set=o=>{btn.setAttribute('aria-expanded',o);lab.textContent=o?'Close':'Menu';html.classList.toggle('menu-open',o);
-  if(o){menu.hidden=false;requestAnimationFrame(()=>menu.classList.add('open'));const f=menu.querySelector('a');f&&f.focus({preventScroll:true})}
-  else{menu.classList.remove('open');setTimeout(()=>{if(btn.getAttribute('aria-expanded')==='false')menu.hidden=true},300)}};
- btn.addEventListener('click',e=>{e.stopPropagation();set(btn.getAttribute('aria-expanded')!=='true')});
+/* collapsed site menu (every width): full-viewport overlay that grows from the Menu button */
+(function(){const btn=document.querySelector('.menu-btn'),menu=document.getElementById('site-menu');if(!btn||!menu)return;const lab=btn.querySelector('.mb-t');let t=0;
+ const isOpen=()=>btn.getAttribute('aria-expanded')==='true';
+ const origin=()=>{const r=btn.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;menu.style.setProperty('--mx',x+'px');menu.style.setProperty('--my',y+'px');menu.style.setProperty('--mr',Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+40)+'px')};
+ const lock=o=>{if(lenis)o?lenis.stop():lenis.start();html.style.overflow=o?'hidden':'';document.body.style.overflow=o?'hidden':''};
+ const set=o=>{clearTimeout(t);btn.setAttribute('aria-expanded',o);lab.textContent=o?'Close':'Menu';html.classList.toggle('menu-open',o);lock(o);
+  if(o){origin();menu.hidden=false;menu.getBoundingClientRect();requestAnimationFrame(()=>menu.classList.add('open'));const f=menu.querySelector('a');f&&f.focus({preventScroll:true})}
+  else{menu.classList.remove('open');t=setTimeout(()=>{if(!isOpen())menu.hidden=true},reduce?0:560)}};
+ btn.addEventListener('click',e=>{e.stopPropagation();set(!isOpen())});
  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>set(false)));
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&btn.getAttribute('aria-expanded')==='true'){set(false);btn.focus()}});
- document.addEventListener('click',e=>{if(btn.getAttribute('aria-expanded')==='true'&&!menu.contains(e.target)&&!btn.contains(e.target)){e.preventDefault();e.stopPropagation();set(false)}},true)})();
+ menu.addEventListener('click',e=>{if(!e.target.closest('a'))set(false)});
+ addEventListener('resize',()=>{if(isOpen())origin()});
+ document.addEventListener('keydown',e=>{if(!isOpen())return;if(e.key==='Escape'){set(false);btn.focus();return}
+  if(e.key==='Tab'){const f=[btn,...menu.querySelectorAll('a')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
+ document.addEventListener('click',e=>{if(isOpen()&&!menu.contains(e.target)&&!btn.contains(e.target)){e.preventDefault();e.stopPropagation();set(false)}},true)})();
 /* Buy / Sell / Rent note to Ben (from the first version) */
 const form=document.getElementById('lead');
 if(form)form.addEventListener('submit',e=>{e.preventDefault();let ok=true;
