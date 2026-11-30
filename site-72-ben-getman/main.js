@@ -12,7 +12,7 @@ if(!TOUR){if(lenis){const f=t=>{lenis.raf(t);requestAnimationFrame(f)};requestAn
 const A0=TOUR.anchors.map(x=>x.slice()),END0=TOUR.end,FADE=.2;let A=A0,END=END0;
 let U=html.clientHeight,W0=innerWidth;
 const track=document.getElementById('track');
-const beats=[...document.querySelectorAll('.beat')].map(el=>({el,a0:+el.dataset.a,b0:+el.dataset.b,a:+el.dataset.a,b:+el.dataset.b,hold:el.hasAttribute('data-hold'),chap:el.dataset.chap,o:-1}));
+const beats=[...document.querySelectorAll('.beat')].map(el=>({el,a0:+el.dataset.a,b0:+el.dataset.b,a:+el.dataset.a,b:+el.dataset.b,hold:el.hasAttribute('data-hold'),chap:el.dataset.chap,o:-1,ben:el.hasAttribute('data-ben'),appr:!!el.querySelector('.portrait')}));
 const flows=[...document.querySelectorAll('.flow')].map(el=>({el,a:+el.dataset.a,b0:+el.dataset.b,chap:el.dataset.chap}));
 function layout(){U=html.clientHeight;let tot=0;
  for(const f of flows){f.s=f.a+tot;f.el.style.top=Math.round(f.s*U+innerHeight)+'px';const dur=(innerHeight+f.el.offsetHeight)/U;f.d=dur-(f.b0-f.a);f.e=f.s+dur;tot+=f.d}
@@ -76,6 +76,54 @@ function countBeat(b,o){const els=b.el.querySelectorAll('[data-count]');if(!els.
  if(b.counted||o<.25)return;b.counted=true;if(reduce){els.forEach(e=>e.textContent=fmtN(+e.dataset.count,e.dataset.pre));return}
  const t0=performance.now(),D=1900;const step=t=>{const k=Math.min(1,(t-t0)/D),v=1-Math.pow(1-k,4);els.forEach(e=>e.textContent=fmtN(+e.dataset.count*v,e.dataset.pre));if(k<1&&b.counted)requestAnimationFrame(step)};requestAnimationFrame(step)}
 document.querySelectorAll('.rv .more').forEach(b=>b.addEventListener('click',()=>{const f=b.closest('.rv'),o=f.classList.toggle('open');b.setAttribute('aria-expanded',o);b.textContent=o?'Show less':'Read the full review';const y=scrollY;layout();scrollTo(0,y)}));
+/* Ben's face (real photo, same size as the Approach portrait): materializes on the hero, burns away to light and dust as the film moves in, reappears on the quote and the close. Placed only where it clears the nav, text boxes, chat launcher and meter. */
+const benEl=document.getElementById('ben'),benImg=document.getElementById('benimg'),dust=document.getElementById('bendust'),fx=document.getElementById('benfx');
+let dctx=null,fctx=null,bsrc=null,thr=null,FW=0,FH=0,bout=null,pts=null,lastV=-1,benBorn=0,benPos=null,benKey='';
+function vnoise(W,H,cell){const gw=Math.ceil(W/cell)+2,gh=Math.ceil(H/cell)+2,g=new Float32Array(gw*gh).map(()=>Math.random()),o=new Float32Array(W*H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const fx_=x/cell,fy=y/cell,ix=fx_|0,iy=fy|0,tx=fx_-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
+  const a=g[iy*gw+ix],b=g[iy*gw+ix+1],c=g[(iy+1)*gw+ix],d=g[(iy+1)*gw+ix+1];o[y*W+x]=a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}return o}
+function buildBen(){if(!benImg||reduce||!fx)return;FW=Math.min(288,benImg.naturalWidth);FH=Math.round(FW*benImg.naturalHeight/benImg.naturalWidth);
+ const c=document.createElement('canvas');c.width=FW;c.height=FH;const x=c.getContext('2d');x.drawImage(benImg,0,0,FW,FH);
+ try{bsrc=x.getImageData(0,0,FW,FH)}catch(e){return}
+ const n1=vnoise(FW,FH,14),n2=vnoise(FW,FH,4);thr=new Float32Array(FW*FH);
+ for(let y=0;y<FH;y++)for(let i=0;i<FW;i++){const k=y*FW+i;const dx=(i/FW-.5)/.62,dy=(y/FH-.4)/.75,rc=1-Math.min(1,Math.sqrt(dx*dx+dy*dy));thr[k]=.58*rc+.28*n1[k]+.14*n2[k]}
+ fx.width=FW;fx.height=FH;fctx=fx.getContext('2d');bout=fctx.createImageData(FW,FH);
+ pts=[];const d=bsrc.data;for(let k=0;k<FW*FH;k+=2){if(d[k*4+3]>150&&Math.random()<.5){const y=(k/FW)|0,i=k%FW;pts.push({x:i/FW,y:y/FH,t:thr[k],c:`${d[k*4]},${d[k*4+1]},${d[k*4+2]}`,vx:(Math.random()-.4)*.35,vy:-(.15+Math.random()*.5),s:.7+Math.random()*1.5,w:Math.random()<.35})}}
+ dctx=dust.getContext('2d')}
+if(benImg){benImg.complete&&benImg.naturalWidth?buildBen():benImg.addEventListener('load',buildBen)}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const ov=(a,b,m)=>a.l<b.r+m&&a.r>b.l-m&&a.t<b.b+m&&a.b>b.t-m;
+function benPlace(src){/* first candidate that clears every visible box and the UI */
+ const W=innerWidth,H=innerHeight,S=benEl.offsetWidth,mob=W<=640;
+ const blocks=[];const nv=document.querySelector('.nav');if(nv){const r=nv.getBoundingClientRect();blocks.push({l:0,r:W,t:0,b:r.bottom})}
+ const fab=document.querySelector('.bc-fab');if(fab){const r=fab.getBoundingClientRect();blocks.push({l:r.left,r:r.right,t:r.top,b:r.bottom})}
+ blocks.push({l:0,r:W,t:H-64,b:H});
+ for(const b of beats)if(b.o>.02){b.el.querySelectorAll(b.el.classList.contains('b-hero')?'.bi>*':'.bi,.portrait').forEach(e=>{const r=e.getBoundingClientRect();if(r.width)blocks.push({l:r.left,r:r.right,t:r.top,b:r.bottom})})}
+ let top=H;for(const b of beats)if(b.o>.02){const r=b.el.querySelector('.bi').getBoundingClientRect();top=Math.min(top,r.top)}const nb=blocks[0].b,above=[W/2-S/2,nb+Math.max(12,(top-nb-S)/2)];
+ const pad=parseFloat(getComputedStyle(document.querySelector('.nav')).paddingRight)||24,edge=W-pad-S;
+ const cands=mob?[above,[W/2-S/2,nb+16]]:[[W*.83-S/2,H*.42-S/2],[edge,H*.42-S/2],[W*.83-S/2,H*.24],[edge,H*.24],above,[W*.83-S/2,H*.6-S/2]];
+ for(const [x,y] of cands){const r={l:x,r:x+S,t:y,b:y+S};if(!blocks.some(b=>ov(r,b,14)))return {x:Math.round(x),y:Math.round(y)}}
+ return null}
+function benFrame(s){if(!benEl)return;if(!benBorn&&benImg&&benImg.complete&&benImg.naturalWidth)benBorn=performance.now();if(!benBorn)return;
+ let v=1-Math.min(1,Math.max(0,(s-.3)/.75));v=Math.min(v,ease(Math.min(1,(performance.now()-benBorn)/2200)));
+ let src='hero',appr=0;for(const b of beats){if(b.ben&&b.o>v){v=b.o;src=b.el.dataset.chap+b.a0}if(b.appr)appr=Math.max(appr,b.o)}
+ v*=1-Math.min(1,appr*4);v=Math.max(0,Math.min(1,v));
+ if(v<.002){benPos=null;benKey=''}else if(!benPos||benKey!==src||benPos.chk++>20){const p=benPlace(src);if(!p){v=0;benPos=null}else{benPos={...p,chk:0};benKey=src}}
+ const key=v.toFixed(3)+(benPos?benPos.x+','+benPos.y:'');if(key===lastV)return;lastV=key;const u=1-v;
+ if(!benPos){benEl.style.opacity=0;return}
+ if(reduce||!fctx){benEl.style.opacity=v.toFixed(3);benEl.style.transform=`translate3d(${benPos.x}px,${benPos.y}px,0)`;return}
+ benEl.style.opacity=v>0.001?1:0;
+ benEl.style.transform=`translate3d(${benPos.x}px,${(benPos.y-u*14).toFixed(1)}px,0) scale(${(1+u*.04).toFixed(4)})`;
+ const full=v>.998;benImg.style.opacity=full?1:0;fx.style.opacity=full?0:1;
+ if(!full){const T=u*1.08-.04,G=.035,d=bsrc.data,o=bout.data;
+  for(let k=0,n=FW*FH;k<n;k++){const j=k*4,a=d[j+3];if(!a){o[j+3]=0;continue}const t=thr[k];
+   if(t<T){o[j+3]=0}else if(t<T+G){const e=1-(t-T)/G;o[j]=255;o[j+1]=226+e*20|0;o[j+2]=190+e*50|0;o[j+3]=a*(0.35+.5*e)}
+   else{o[j]=d[j];o[j+1]=d[j+1];o[j+2]=d[j+2];o[j+3]=a}}
+  fctx.putImageData(bout,0,0)}
+ const W=dust.width=Math.round(dust.clientWidth*Math.min(devicePixelRatio,2)),Hh=dust.height=Math.round(dust.clientHeight*Math.min(devicePixelRatio,2));
+ if(!full&&u<.999){const T=u*1.08-.04,ox=W*(.25/1.5),oy=Hh*(.25/1.35),iw=W/1.5,ih=Hh/1.35,sc=W/220;dctx.globalCompositeOperation='lighter';
+  for(const p of pts){const k=(T-p.t)/.38;if(k<=0||k>=1)continue;const e=Math.pow(k,1.25),x=ox+(p.x+p.vx*e)*iw,y=oy+(p.y+p.vy*e)*ih,al=(1-k)*.9;
+   dctx.fillStyle=p.w?`rgba(255,236,210,${al.toFixed(3)})`:`rgba(${p.c},${al.toFixed(3)})`;const z=p.s*sc*(p.w?1.3:1);dctx.fillRect(x,y,z,z)}}}
 /* loop */
 const bar=document.getElementById('meterbar'),chap=document.getElementById('chap');let lastChap='';
 function loop(t){if(lenis)lenis.raf(t);
@@ -92,6 +140,7 @@ function loop(t){if(lenis)lenis.raf(t);
   if(Math.abs(o-b.o)>.003||(o===0&&b.o!==0)||(o===1&&b.o!==1)){b.o=o;const q=reduce?0:(1-o);const dir=(s<b.a+FADE)?1:-1;
    b.el.style.opacity=o.toFixed(3);b.el.style.transform=q?`translate3d(0,${(q*dir*34).toFixed(1)}px,0)`:'none';
    b.el.classList.toggle('on',o>.05);countBeat(b,o)}}
+ benFrame(s);
  if(!act)for(const f of flows)if(s>f.s+.6&&s<f.e-.3)act=f;
  if(act&&act.chap!==lastChap){lastChap=act.chap;chap.textContent=act.chap}
  bar.style.width=(Math.min(1,s/END)*100).toFixed(2)+'%';
@@ -99,5 +148,7 @@ function loop(t){if(lenis)lenis.raf(t);
 }
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+window.__beats=()=>beats.map(b=>[b.el.dataset.chap,+b.a.toFixed(3),+b.b.toFixed(3),b.ben,b.appr]);
+window.__ben=()=>{const r=benEl.getBoundingClientRect();return {v:lastV,op:getComputedStyle(benEl).opacity,fx:fx?getComputedStyle(fx).opacity:null,box:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],w:benEl.offsetWidth,h:benEl.offsetHeight,pos:benPos}};
 window.__film=()=>({hi:lastKey[0]==='H',key:lastKey,rest:R,atRest,cw,ch,shown,cur:+cur.toFixed(2),N,loaded:ready.reduce((a,b)=>a+b,0)});
 })();
