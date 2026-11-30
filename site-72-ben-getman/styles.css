@@ -157,7 +157,7 @@ img{display:block;max-width:100%}
 @media (max-width:1000px){.d-grid{grid-template-columns:1fr}.d-side{position:static}}
 @media (max-width:640px){.d-hero{padding:24vh 20px 8vh}.d-body,.more-homes{padding:7vh 20px}.f-cols{grid-template-columns:1fr}}
 
-@media (max-width:640px){.foot{margin:0 16px calc(96px + env(safe-area-inset-bottom));padding:24px 20px 22px}.foot .legal{font-size:10.5px;max-width:none;margin-top:22px}.f-cols{gap:18px;margin-top:22px;padding-top:18px}.f-cols div{gap:3px;font-size:13.5px}.f-logo .find{width:min(42vw,170px)}.f-powered{margin-top:20px;padding-top:16px}}
+@media (max-width:640px){.foot{margin:0 16px calc(8px + env(safe-area-inset-bottom));padding:24px 20px 22px}.foot .legal{font-size:10.5px;max-width:none;margin-top:22px}.f-cols{gap:18px;margin-top:22px;padding-top:18px}.f-cols div{gap:3px;font-size:13.5px}.f-logo .find{width:min(42vw,170px)}.f-powered{margin-top:20px;padding-top:16px}}
 /* Approach portrait: materializes and burns to light and dust with the beat (main.js); same 112/96 size, no frame */
 .pface{position:relative;display:block;flex:none;width:112px;height:112px}
 .pface picture,.pface img{display:block;width:100%;height:100%}
