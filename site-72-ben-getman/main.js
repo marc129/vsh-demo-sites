@@ -11,7 +11,7 @@ if(window.Lenis&&!reduce){lenis=new Lenis({lerp:.085,smoothWheel:true,syncTouch:
  btn.addEventListener('click',e=>{e.stopPropagation();set(btn.getAttribute('aria-expanded')!=='true')});
  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>set(false)));
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&btn.getAttribute('aria-expanded')==='true'){set(false);btn.focus()}});
- document.addEventListener('click',e=>{if(btn.getAttribute('aria-expanded')==='true'&&!menu.contains(e.target)&&!btn.contains(e.target))set(false)})})();
+ document.addEventListener('click',e=>{if(btn.getAttribute('aria-expanded')==='true'&&!menu.contains(e.target)&&!btn.contains(e.target)){e.preventDefault();e.stopPropagation();set(false)}},true)})();
 /* Buy / Sell / Rent note to Ben (from the first version) */
 const form=document.getElementById('lead');
 if(form)form.addEventListener('submit',e=>{e.preventDefault();let ok=true;
