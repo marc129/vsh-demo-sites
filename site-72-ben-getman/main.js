@@ -3,6 +3,24 @@
 const html=document.documentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,TOUR=window.TOUR;
 let lenis=null;
 if(window.Lenis&&!reduce){lenis=new Lenis({lerp:.085,smoothWheel:true,syncTouch:false});window.__lenis=lenis}
+/* collapsed site menu (every width) */
+(function(){const btn=document.querySelector('.menu-btn'),menu=document.getElementById('site-menu');if(!btn||!menu)return;const lab=btn.querySelector('.mb-t');
+ const set=o=>{btn.setAttribute('aria-expanded',o);lab.textContent=o?'Close':'Menu';html.classList.toggle('menu-open',o);
+  if(o){menu.hidden=false;requestAnimationFrame(()=>menu.classList.add('open'));const f=menu.querySelector('a');f&&f.focus({preventScroll:true})}
+  else{menu.classList.remove('open');setTimeout(()=>{if(btn.getAttribute('aria-expanded')==='false')menu.hidden=true},300)}};
+ btn.addEventListener('click',e=>{e.stopPropagation();set(btn.getAttribute('aria-expanded')!=='true')});
+ menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>set(false)));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&btn.getAttribute('aria-expanded')==='true'){set(false);btn.focus()}});
+ document.addEventListener('click',e=>{if(btn.getAttribute('aria-expanded')==='true'&&!menu.contains(e.target)&&!btn.contains(e.target))set(false)})})();
+/* Buy / Sell / Rent note to Ben (from the first version) */
+const form=document.getElementById('lead');
+if(form)form.addEventListener('submit',e=>{e.preventDefault();let ok=true;
+ form.querySelectorAll('[required]').forEach(i=>{const bad=!i.value.trim()||(i.type==='email'&&!/^\S+@\S+\.\S+$/.test(i.value));i.closest('.fld').classList.toggle('bad',bad);if(bad)ok=false});
+ if(!ok)return;const d=new FormData(form);
+ const body=`Hi Ben,\n\nI'd like to ${d.get('intent').toLowerCase()}.\n\n${d.get('msg')||''}\n\n${d.get('name')}\n${d.get('email')}\n${d.get('phone')||''}`;
+ const m=document.getElementById('mailgo');m.href='mailto:ben@findrealestate.com?subject='+encodeURIComponent('Inquiry from '+d.get('name')+' ('+d.get('intent')+')')+'&body='+encodeURIComponent(body);
+ form.querySelector('.ok').hidden=false;form.querySelector('button[type=submit]').textContent='Ready to send';
+ try{(window.BEN_LEADS=window.BEN_LEADS||[]).push(Object.fromEntries(d))}catch(_){}});
 /* detail pages: simple reveals */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px',threshold:.08});
 document.querySelectorAll('[data-r]').forEach(el=>io.observe(el));
@@ -22,7 +40,7 @@ function layout(){U=html.clientHeight;let tot=0;
  track.style.height=Math.ceil(END*U+innerHeight)+'px';if(lenis)lenis.resize()}
 layout();addEventListener('load',layout);if(document.fonts)document.fonts.ready.then(layout);
 addEventListener('resize',()=>{if(innerWidth!==W0||Math.abs(html.clientHeight-U)>160){W0=innerWidth;const s=scrollY/U;layout();scrollTo(0,s*U)}});
-function go(id){const f=flows.find(x=>x.el.id===id);if(f){const y=f.s*U+innerHeight*.85;lenis?lenis.scrollTo(y,{duration:1.4}):scrollTo(0,y);return true}const b=beats.find(x=>x.el.id===id);if(!b)return false;const y=(b.a+FADE+.02)*U;lenis?lenis.scrollTo(y,{duration:1.4}):scrollTo(0,y);return true}
+function go(id){const f=flows.find(x=>x.el.id===id);if(f){const y=f.s*U+innerHeight*.85;lenis?lenis.scrollTo(y,{duration:1.4}):scrollTo(0,y);return true}const b=beats.find(x=>x.el.id===id);if(!b){const el=document.getElementById(id);if(!el||!el.classList.contains('contact-blk'))return false;const y=el.getBoundingClientRect().top+scrollY-(innerWidth<=640?64:80);lenis?lenis.scrollTo(y,{duration:1.4}):scrollTo(0,y);return true}const y=(b.a+FADE+.02)*U;lenis?lenis.scrollTo(y,{duration:1.4}):scrollTo(0,y);return true}
 document.querySelectorAll('a[href*="#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href').split('#')[1];if(id&&go(id)){e.preventDefault();history.replaceState(null,'','#'+id)}}));
 if(location.hash)setTimeout(()=>go(location.hash.slice(1)),60);
 /* film: frame sequence with a playhead-centered loader. Only frames that are decoded get drawn; the playhead never jumps to a distant stand-in. */
@@ -107,7 +125,7 @@ function portraitFrame(s){if(!pBeat||!pImg)return;
   for(const p of pts){const k=(T-p.t)/.38;if(k<=0||k>=1)continue;const e=Math.pow(k,1.25),x=ox+(p.x+p.vx*e)*iw,y=oy+(p.y+p.vy*e)*ih,al=(1-k)*.9;
    dctx.fillStyle=p.w?`rgba(255,236,210,${al.toFixed(3)})`:`rgba(${p.c},${al.toFixed(3)})`;const z=p.s*sc*(p.w?1.3:1);dctx.fillRect(x,y,z,z)}}}
 /* loop */
-const bar=document.getElementById('meterbar'),chap=document.getElementById('chap');let lastChap='';
+const cblk=document.getElementById('contact');const bar=document.getElementById('meterbar'),chap=document.getElementById('chap');let lastChap='';
 function loop(t){if(lenis)lenis.raf(t);
  if(!html.classList.contains('bc-open')){
  const s=Math.max(0,scrollY/U);
@@ -124,6 +142,7 @@ function loop(t){if(lenis)lenis.raf(t);
    b.el.classList.toggle('on',o>.05);countBeat(b,o)}}
  portraitFrame(s);
  if(!act)for(const f of flows)if(s>f.s+.6&&s<f.e-.3)act=f;
+ if(!act&&cblk&&cblk.getBoundingClientRect().top<innerHeight*.6)act={chap:'08 / Contact'};
  if(act&&act.chap!==lastChap){lastChap=act.chap;chap.textContent=act.chap}
  bar.style.width=(Math.min(1,s/END)*100).toFixed(2)+'%';
  html.classList.toggle('bc-hide',s<1.0);

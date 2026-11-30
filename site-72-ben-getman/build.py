@@ -75,13 +75,14 @@ HEAD = lambda title, desc, pre: f'''<!doctype html><html lang="en"><head><meta c
 </head>'''
 
 NAV = lambda pre: f'''<header class="nav"><a class="brand" href="{pre}index.html#top" aria-label="FIND Real Estate">{LOGO}</a>
-<nav class="links"><a href="{pre}index.html#homes">Homes</a><a href="{pre}index.html#areas">Neighborhoods</a><a href="{pre}index.html#reviews">Reviews</a><a href="{pre}index.html#contact">Contact</a></nav>
-<a class="call" href="tel:{TEL}">{PHONE}</a></header>'''
+<a class="call" href="tel:{TEL}">{PHONE}</a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span class="mb-t">Menu</span><i aria-hidden="true"></i></button>
+<nav class="menu" id="site-menu" aria-label="Site menu" hidden><a href="{pre}index.html#homes">Homes</a><a href="{pre}index.html#areas">Neighborhoods</a><a href="{pre}index.html#reviews">Reviews</a><a href="{pre}index.html#contact">Contact</a><a class="m-tel" href="tel:{TEL}"><span>Call</span>{PHONE}</a></nav></header>'''
 
 FOOT = lambda pre: f'''<footer class="foot"><div class="f-logo">{LOGO}</div>
 <div class="f-cols"><div><b>Ben Getman</b><span>Licensed Associate Real Estate Broker</span><span>FIND Real Estate · licensed with FIND Properties</span><span>License #10301216790</span></div>
 <div><b>Office</b><span>{OFFICE}</span></div><div><b>Reach Ben</b><a href="tel:{TEL}">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
-<p class="legal">Equal Housing Opportunity. FIND Real Estate supports the Fair Housing Act. Sales and listing details come from public sources (FIND Real Estate, Zillow, RealtyHop, MyStateMLS) and are deemed reliable but not guaranteed. Atmospheric film and imagery are for mood and do not depict a specific listing.</p><p class="f-powered"><a href="https://studio.vshmedia.com"><span class="pw-by">Powered by</span> <span class="pw-name">VSH Media</span></a></p></footer>'''
+<p class="legal">Equal Housing Opportunity. FIND Real Estate supports the Fair Housing Act. Sales and listing details come from public sources (FIND Real Estate, Zillow, RealtyHop, MyStateMLS) and are deemed reliable but not guaranteed. Atmospheric film and imagery are for mood and do not depict a specific listing.</p><p class="f-powered"><a href="https://studio.vshmedia.com" aria-label="Powered by VSH Media Studio"><span class="pw-by">Powered by</span><span class="pw-name">VSH Media Studio</span></a></p></footer>'''
 
 FB = open(D / 'feedbucket.html').read()
 CHAT = lambda pre: f'''<script>window.BEN_PRE="{pre}"</script><script src="{pre}chat.js" defer></script>'''
@@ -145,11 +146,6 @@ def index():
 <p class="src">Source: <a href="https://www.findrealestate.com/agents/bengetman" target="_blank" rel="noopener">findrealestate.com/agents/bengetman</a>. Ben also has reviews on <a href="{ZIL}" target="_blank" rel="noopener">Zillow</a>.</p>''', 6.0, "flow", "06 / Clients", "reviews", gap=.15, flow=True)
     anchors.append((t[0], 432))
     beat('''<p class="eyebrow">The FIND way</p><h2 class="mega2">Find what moves you.</h2><p class="body">Talk to a real human. Get clarity. Move forward.</p>''', 1.1, "b-left", "07 / Next")
-    cstart = t[0]
-    beat(f'''<p class="eyebrow">Contact Ben</p><h2 class="big">"I am at your service and always available, so don't hesitate to call."</h2>
-<div class="cl"><a href="tel:{TEL}"><span>Call</span>{PHONE}</a><a href="mailto:{EMAIL}"><span>Email</span>{EMAIL}</a><p><span>Office</span>{OFFICE}</p></div>
-<div class="cta"><button class="btn" type="button" data-chat="Talk to Ben">Ask Ben's AI concierge</button></div>
-''', 1.7, "b-contact", "08 / Contact", "contact")
     end = t[0]
     anchors.append((end, 450))
     revs_ld = [{"@type": "Review", "author": {"@type": "Person", "name": r["name"]}, "datePublished": datetime.datetime.strptime(r["date"], "%B %d, %Y").strftime("%Y-%m-%d"), "reviewRating": {"@type": "Rating", "ratingValue": r["rating"]}, "reviewBody": r["comment"]} for r in reviews]
@@ -168,6 +164,18 @@ def index():
 {NAV("")}
 <main class="beats">{bhtml}</main>
 <div id="track">{fhtml}</div>
+<section class="contact-blk" id="contact" data-chap="08 / Contact"><div class="bi"><div class="c-l"><p class="eyebrow">Contact Ben</p><h2 class="big">"I am at your service and always available, so don't hesitate to call."</h2>
+<div class="cl"><a href="tel:{TEL}"><span>Call</span>{PHONE}</a><a href="mailto:{EMAIL}"><span>Email</span>{EMAIL}</a><p><span>Office</span>{OFFICE}</p></div>
+<div class="cta"><button class="btn ghost" type="button" data-chat="Talk to Ben">Ask Ben's AI concierge</button></div></div>
+<form class="lead" id="lead" novalidate>
+<fieldset class="seg"><legend>I'd like to</legend><label><input type="radio" name="intent" value="Buy" checked><span>Buy</span></label><label><input type="radio" name="intent" value="Sell"><span>Sell</span></label><label><input type="radio" name="intent" value="Rent"><span>Rent</span></label></fieldset>
+<label class="fld"><span>Name</span><input name="name" required autocomplete="name"></label>
+<label class="fld"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
+<label class="fld"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>
+<label class="fld"><span>Neighborhood, building or timing</span><textarea name="msg" rows="3"></textarea></label>
+<button class="btn" type="submit">Send to Ben</button>
+<p class="ok" role="status" hidden>Thank you. Your note is ready for Ben. <a id="mailgo" href="#">Open it in your email</a> to send, or call {PHONE}.</p>
+</form></div></section>
 {FOOT("")}
 <script>window.TOUR={tl}</script>
 <script src="lenis.min.js"></script><script src="main.js" defer></script>{CHAT("")}
