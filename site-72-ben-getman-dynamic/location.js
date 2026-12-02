@@ -81,7 +81,7 @@ function copy(){const c=L.ctx;if(!c||c.kind==="unknown")return null;const nr=nea
  if(c.kind==="nyc"&&c.boro==="New York")return{eyebrow:"Hello, New York",lede:"Homes near you, one building at a time.",sub:"Ben's homes are sorted by distance from your area. "+near+" "+wxl,cta:[["See homes near me","near"],["Plan a tour","tour"]]};
  if(c.kind==="nyc")return{eyebrow:"Hello, "+(c.hood&&c.boro!=="New York"?c.hood+", "+c.boro:place),lede:"From "+(c.hood||c.boro)+" to the Upper East Side, one building at a time.",sub:"Ben's homes are sorted by distance from you. "+near+" "+wxl,cta:[["See homes by distance","near"],["Plan a tour","tour"]]};
  if(c.kind==="metro")return{eyebrow:"Hello, "+c.city,lede:"Close enough to see homes this weekend.",sub:"You're about "+fmtMi(c.mi)+" from Manhattan. "+wxl,cta:[["Plan a Saturday of tours","tour"],["See the homes","homes"]]};
- if(c.kind==="us")return{eyebrow:"Hello, "+c.city+" · Greetings from Manhattan",lede:"Moving to New York? Start with the building.",sub:tzLine()+" "+wxl,cta:[["Plan my move to New York","move"],["See the homes","homes"]]};
+ if(c.kind==="us")return{eyebrow:(c.city==="your city"?"Hello from out of town":"Hello, "+c.city)+" · Greetings from Manhattan",lede:"Moving to New York? Start with the building.",sub:tzLine()+" "+wxl,cta:[["Plan my move to New York","move"],["See the homes","homes"]]};
  return{eyebrow:hello()+", "+(c.city||"friend")+" · Greetings from Manhattan",lede:"From "+(c.city||"abroad")+" to Manhattan, one building at a time.",sub:tzLine()+" "+(L.fx?"Prices below show approximate "+L.fx.cur+" conversions. ":"")+wxl,cta:[["Plan my move to New York","move"],["See the homes","homes"]]}}
 /* ---------- painting ---------- */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -104,7 +104,7 @@ function paintCard(){const el=$("#loc-card");if(!el)return;const c=L.ctx;if(!c||
   el.innerHTML='<div class="lc-h"><span class="lc-dot"></span>Near you · '+esc(c.hood||c.boro||"New York")+'</div><canvas class="lc-map lc-radar" aria-hidden="true"></canvas><ol class="lc-near">'+list.map(x=>'<li><a href="homes/'+x.s+'.html">'+esc(x.n)+'</a><span>'+(c.precise?"":"≈ ")+fmtMi(x.d)+'</span></li>').join("")+'</ol>'+wxRow+(!c.precise&&navigator.geolocation?'<button type="button" class="lc-btn" data-precise>Use my exact location</button>':'')+'<p class="lc-src">'+(c.src==="demo"?"Simulated location (demo)":c.precise?"Exact location, used only in your browser":"Approximate, from your internet connection")+'</p>';
   drawRadar(el.querySelector(".lc-radar"),list)}
  else{const tline=c.tz?esc(c.city)+" "+fmtTime(c.tz)+" · New York "+fmtTime("America/New_York"):"";
-  el.innerHTML='<div class="lc-h"><span class="lc-dot"></span>'+esc(c.city||"You")+' <i>→</i> Manhattan</div>'+(c.lat!=null?'<canvas class="lc-map" aria-hidden="true"></canvas>':'')+
+  el.innerHTML='<div class="lc-h"><span class="lc-dot"></span>'+esc(c.city==="your city"?"You":c.city||"You")+' <i>→</i> Manhattan</div>'+(c.lat!=null?'<canvas class="lc-map" aria-hidden="true"></canvas>':'')+
   (c.mi?'<div class="lc-r"><span>Distance</span><b>'+fmtMi(c.mi)+(flight()?' · '+flight()+' nonstop (est.)':'')+'</b></div>':'')+(tline?'<div class="lc-r"><span>Local time</span><b>'+tline+'</b></div>':'')+wxRow+
   (L.fx?'<div class="lc-r lc-cur"><span>Currency</span><b>$1 ≈ '+fxFmt(1).replace("≈ ","")+' · live rate</b></div>':'')+
   '<button type="button" class="lc-btn" data-move>Moving to New York →</button><p class="lc-src">'+(c.src==="demo"?"Simulated location (demo)":c.src==="timezone"?"Estimated from your time zone":"Approximate, from your internet connection")+'</p>';
@@ -155,7 +155,7 @@ function cityLine(){const c=L.ctx;if(!c||c.kind==="unknown")return null;const n=
  let t;if(c.kind==="manhattan")t="Hello, neighbor"+(c.hood?" on the "+c.hood.replace(/^Upper East Side$/,"Upper East Side"):"")+". In Ben's words, he knows nearly every building from the East 60s to the 80s.";
  else if(c.kind==="nyc")t="Hey, "+(c.boro==="New York"?"New York":c.hood||c.boro)+". Crossing the river is a big move by New York standards. Ben can make the Upper East Side feel like home.";
  else if(c.kind==="metro")t="Hi, "+c.city+". Close enough to see a few homes on a Saturday. Want to plan one?";
- else t=T[c.city]||(c.kind==="intl"?hello()+", "+(c.city||"friend")+". Welcome to New York, from "+fmtMi(c.mi||0).replace(" mi"," miles")+" away.":"Hello, "+c.city+". "+fmtMi(c.mi).replace(" mi"," miles")+" to Manhattan. Ben can make it feel a lot closer.");
+ else t=T[c.city]||(c.kind==="intl"?hello()+", "+(c.city||"friend")+". Welcome to New York, from "+fmtMi(c.mi||0).replace(" mi"," miles")+" away.":(c.city==="your city"?"Hello from out of town. ":"Hello, "+c.city+". ")+fmtMi(c.mi).replace(" mi"," miles")+" to Manhattan. Ben can make it feel a lot closer.");
  return t+W}
 function act(){const c=L.ctx;if(!c)return["homes"];return c.kind==="manhattan"||c.kind==="nyc"?["near","tour"]:c.kind==="metro"?["tour","homes"]:["move","homes"]}
 window.BenLoc={get ctx(){return L.ctx},get wx(){return L.wx},get fx(){return L.fx},on:f=>L.subs.push(f),copy,cityLine,accent,nearest,fmtMi,fxFmt,tzLine,act,precise,PRESETS,nyHour,
