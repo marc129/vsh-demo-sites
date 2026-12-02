@@ -48,8 +48,8 @@ function tzFallback(){const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,
  if(t)return{city:t[0],lat:t[1],lon:t[2],tz,lang,cc:/^(America\/(Chicago|Los_Angeles|Denver|Phoenix))/.test(tz)?"US":(lang.split("-")[1]||"").toUpperCase()||null,src:"timezone"};
  return{tz,lang,cc:(lang.split("-")[1]||"").toUpperCase()||null,src:"timezone"}}
 const getJSON=(u,ms)=>Promise.race([fetch(u,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}),new Promise((_,j)=>setTimeout(()=>j("t"),ms||3500))]);
-async function ipLookup(){try{const d=await getJSON("https://get.geojs.io/v1/ip/geo.json");if(d&&d.latitude)return{city:d.city||d.region,region:d.region,cc:d.country_code,lat:+d.latitude,lon:+d.longitude,tz:d.timezone,src:"ip"}}catch(e){}
- try{const d=await getJSON("https://ipwho.is/");if(d&&d.success)return{city:d.city,region:d.region,cc:d.country_code,lat:+d.latitude,lon:+d.longitude,tz:d.timezone&&d.timezone.id,src:"ip"}}catch(e){}return null}
+async function ipLookup(){let g=null;try{const d=await getJSON("https://get.geojs.io/v1/ip/geo.json");if(d&&d.latitude)g={city:d.city||d.region,region:d.region,cc:d.country_code,lat:+d.latitude,lon:+d.longitude,tz:d.timezone,src:"ip"};if(g&&g.city)return g}catch(e){}
+ try{const d=await getJSON("https://ipwho.is/");if(d&&d.success)return{city:d.city,region:d.region,cc:d.country_code,lat:+d.latitude,lon:+d.longitude,tz:d.timezone&&d.timezone.id,src:"ip"}}catch(e){}if(g){const t=TZC[g.tz||Intl.DateTimeFormat().resolvedOptions().timeZone];g.city=g.city||(t&&miles({lat:t[1],lon:t[2]},g)<60?t[0]:null)||g.region||(g.cc==="US"?"your city":null)}return g}
 const wxKind=c=>c==null?null:c===0?"clear":c<=2?"partly":c===3?"cloudy":c===45||c===48?"fog":(c>=71&&c<=77)||c===85||c===86?"snow":c>=95?"storm":"rain";
 const WXW={clear:"clear",partly:"partly cloudy",cloudy:"cloudy",fog:"foggy",rain:"raining",snow:"snowing",storm:"stormy"};
 async function weather(){const c=L.ctx,pts=[NYC];const far=c&&c.lat!=null&&c.mi>14;if(far)pts.push(c);
@@ -62,7 +62,7 @@ async function fx(){const c=L.ctx;L.fx=null;if(!c||!c.cur)return;try{const d=awa
 async function resolve(){let c=null;const pk=Q.get("loc")||ss.loc;if(pk&&PRESETS[pk]){c=Object.assign({src:"demo",key:pk},PRESETS[pk]);ss.loc=pk}
  if(Q.get("wx"))ss.wx=["snow","rain","clear"].includes(Q.get("wx"))?Q.get("wx"):null;ssave();
  if(!c)c=await ipLookup();if(!c)c=tzFallback();if(!c.lang)c.lang=navigator.language||"en-US";if(!c.tz)c.tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
- L.ctx=classify(c);await Promise.all([weather(),fx()]);paint();emit()}
+ if(!c.city)c.city=c.region||"your city";L.ctx=classify(c);await Promise.all([weather(),fx()]);paint();emit()}
 /* ---------- public helpers ---------- */
 const unitF=()=>!L.ctx||L.ctx.cc==="US"||!L.ctx.cc;
 const deg=c=>c==null?"":Math.round(unitF()?c*9/5+32:c)+(unitF()?"°":"°C");
