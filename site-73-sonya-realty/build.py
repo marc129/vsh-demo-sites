@@ -1,199 +1,275 @@
 #!/usr/bin/env python3
-"""Builds index.html and listing pages for site-73 (Sonya Rafie, Sonya Realty) from verified public data. Run: python3 build.py"""
+"""Sonya Realty (site-73). Generates index.html and properties/*.html from verified public data.
+Sources: sonyarealty.com, RealtyHop, HAR.com, Crexi. Run: python3 build.py"""
 import json, html
+from urllib.parse import quote_plus
 from pathlib import Path
 D = Path(__file__).parent
 E = html.escape
-
+BASE = "https://marc129.github.io/vsh-demo-sites/site-73-sonya-realty/"
 PHONE, TEL, EMAIL = "(972) 948-9200", "+19729489200", "Sonya@SonyaRealty.com"
-OFFICE = "1306 Wall St, Dallas, TX 75216"
-HOURS = "Mon to Fri, 9:00 AM to 6:00 PM"
-LOGO = '<svg class="find sr" role="img" aria-label="Sonya Realty" viewBox="0 0 300 64" xmlns="http://www.w3.org/2000/svg"><text x="0" y="30" fill="currentColor" font-family="Instrument Sans, sans-serif" font-weight="600" font-size="30" letter-spacing="7">SONYA</text><text x="0" y="60" fill="currentColor" font-family="Instrument Sans, sans-serif" font-weight="400" font-size="21" letter-spacing="9.6">REALTY</text></svg>'
-SITE = "https://sonyarealty.com/"
-RH = "https://www.realtyhop.com/profile/sonya-rafie-tx"
-HAR = "https://www.har.com/sonya-rafie/agent_ntreis-0330549"
-lk = lambda u, t: f'<a href="{u}" target="_blank" rel="noopener">{t}</a>'
-AV = "Availability and price can change; ask Sonya for the current status."
-LISTINGS = [
- dict(slug="celina-dallas-north-tollway-9-26-acres", n="9.26 Acres, Dallas North Tollway", u="Land", city="Celina", zip="75009",
-      status="Listed for sale", price="$12,500,000", acres="9.26", beds="", baths="", sqft="", kind="Land", role="Listed by Sonya Rafie.",
-      frame=352, notes=["9.26 acres", "Dallas North Tollway, Celina", "Celina, Collin County"],
-      src=f'Listing as shown on {lk(RH,"RealtyHop")} and {lk(HAR,"HAR.com")}. {AV}'),
- dict(slug="sherman-preston-road-151-acres", n="151 Acres, Preston Road", u="Land", city="Sherman", zip="75092",
-      status="Listed for sale", price="$18,900,000", acres="151", beds="", baths="", sqft="", kind="Land", role="Listed by Sonya Rafie.",
-      frame=372, notes=["151 acres", "Preston Road, Sherman", "Grayson County"],
-      src=f'Listing as shown on {lk(RH,"RealtyHop")}. {AV}'),
- dict(slug="gunter-fm-121-123-acres", n="123 Acres, FM 121", u="Land", city="Gunter", zip="76271",
-      status="Listed for sale", price="$11,999,000", acres="123", beds="", baths="", sqft="", kind="Land", role="Listed by Sonya Rafie.",
-      frame=388, notes=["123 acres", "FM 121, Gunter", "Grayson County"],
-      src=f'Listing as shown on {lk(RH,"RealtyHop")}. {AV}'),
- dict(slug="dallas-820-n-zang-blvd", n="820 N Zang Blvd", u="Lot", city="Dallas", zip="75208",
-      status="Listed for sale", price="$1,695,000", acres="0.32", beds="", baths="", sqft="", kind="Land", role="Listed by Sonya Rafie.",
-      frame=196, notes=["0.32 acre lot", "North Zang Boulevard, Dallas 75208", "Suite 120 in the same address is also offered for lease"],
-      src=f'Listing as shown on {lk(RH,"RealtyHop")} and {lk(HAR,"HAR.com")}. {AV}'),
- dict(slug="dallas-820-n-zang-blvd-120", n="820 N Zang Blvd #120", u="Lease space", city="Dallas", zip="75208",
-      status="Listed for lease", price="$3,570 / month", acres="", beds="", baths="", sqft="", kind="Lease", role="Listed by Sonya Rafie.",
-      frame=262, notes=["Suite 120", "North Zang Boulevard, Dallas 75208"],
-      src=f'Listing as shown on {lk(RH,"RealtyHop")}. {AV}'),
- dict(slug="mesquite-3525-susan-dr", n="3525 Susan Drive", u="Single family home", city="Mesquite", zip="75150",
-      status="Listed for sale", price="$310,000", acres="", beds="3", baths="1", sqft="1,051", kind="Residential", role="Listed by Sonya Rafie.",
-      frame=60, notes=["Three bedrooms, one bath", "1,051 square feet", "Mesquite, Dallas County"],
-      src=f'Listing as shown on {lk(RH,"RealtyHop")} and {lk(HAR,"HAR.com")}. {AV}'),
- dict(slug="howe-877-melton-rd", n="877 Melton Road", u="Seller represented", city="Howe", zip="75459",
-      status="Sold", price="$3,588,000", acres="", beds="", baths="", sqft="", kind="Land", role="Sonya represented the seller.",
-      frame=330, notes=["Melton Road, Howe", "Grayson County"],
-      src=f'Sale as shown in the transaction history on {lk(RH,"RealtyHop")}.'),
+OFFICE1, OFFICE2 = "1306 Wall St", "Dallas, TX 75216"
+HOURS = "Monday to Friday, 9 AM to 6 PM"
+SITE, RH, HAR, CREXI = "https://sonyarealty.com/", "https://www.realtyhop.com/profile/sonya-rafie-tx", "https://www.har.com/sonya-rafie/agent_ntreis-0330549", "https://www.crexi.com/profile/sonya-rafie-sonyaraf"
+ext = lambda u, t: f'<a href="{u}" target="_blank" rel="noopener">{t}<span class="sr-only"> (opens in a new tab)</span></a>'
+
+# City positions for the territory map (lon, lat of each town centre)
+TOWNS = {"Dallas": (-96.797, 32.777), "Mesquite": (-96.599, 32.767), "Celina": (-96.784, 33.325),
+         "McKinney": (-96.640, 33.197), "Gunter": (-96.747, 33.448), "Howe": (-96.612, 33.509), "Sherman": (-96.609, 33.636),
+         "Southmayd": (-96.692, 33.624), "Whitesboro": (-96.906, 33.657), "Bells": (-96.411, 33.610), "Collinsville": (-96.911, 33.560)}
+COUNTY = {"Dallas": "Dallas County", "Mesquite": "Dallas County", "Celina": "Collin County", "Gunter": "Grayson County", "Howe": "Grayson County",
+          "Sherman": "Grayson County", "Southmayd": "Grayson County", "Whitesboro": "Grayson County", "Bells": "Grayson County", "Collinsville": "Grayson County"}
+AV = "Price and availability can change. Ask Sonya for the current status."
+P = [
+ dict(slug="celina-dallas-north-tollway-9-26-acres", title="9.26 acres on the Dallas North Tollway", addr="Dallas North Tollway", city="Celina", zip="75009",
+      cat="land", status="For sale", price="$12,500,000", size="9.26", unit="acres", road="Dallas North Tollway", type="Land", role="Listed by Sonya Rafie",
+      src=[("RealtyHop", RH), ("HAR.com", HAR)]),
+ dict(slug="sherman-preston-road-151-acres", title="151 acres on Preston Road", addr="Preston Road", city="Sherman", zip="75092",
+      cat="land", status="For sale", price="$18,900,000", size="151", unit="acres", road="Preston Road", type="Land", role="Listed by Sonya Rafie",
+      src=[("RealtyHop", RH)]),
+ dict(slug="gunter-fm-121-123-acres", title="123 acres on FM 121", addr="FM 121", city="Gunter", zip="76271",
+      cat="land", status="For sale", price="$11,999,000", size="123", unit="acres", road="FM 121", type="Land", role="Listed by Sonya Rafie",
+      src=[("RealtyHop", RH)]),
+ dict(slug="dallas-820-n-zang-blvd", title="820 N Zang Blvd", addr="820 N Zang Blvd", city="Dallas", zip="75208",
+      cat="commercial", status="For sale", price="$1,695,000", size="0.32", unit="acres", road="North Zang Boulevard", type="Land, Dallas city lot", role="Listed by Sonya Rafie",
+      src=[("RealtyHop", RH), ("HAR.com", HAR)]),
+ dict(slug="dallas-820-n-zang-blvd-suite-120", title="820 N Zang Blvd, Suite 120", addr="820 N Zang Blvd #120", city="Dallas", zip="75208",
+      cat="lease", status="For lease", price="$3,570 a month", size="", unit="", road="North Zang Boulevard", type="Lease space", role="Listed by Sonya Rafie",
+      src=[("RealtyHop", RH)]),
+ dict(slug="mesquite-3525-susan-drive", title="3525 Susan Drive", addr="3525 Susan Drive", city="Mesquite", zip="75150",
+      cat="residential", status="For sale", price="$310,000", size="1,051", unit="sq ft", road="Susan Drive", type="Single family home, 3 bedrooms, 1 bath", role="Listed by Sonya Rafie",
+      src=[("RealtyHop", RH), ("HAR.com", HAR)]),
+ dict(slug="howe-877-melton-road", title="877 Melton Road", addr="877 Melton Road", city="Howe", zip="75459",
+      cat="sold", status="Sold", price="$3,588,000", size="", unit="", road="Melton Road", type="Land", role="Sonya represented the seller",
+      src=[("RealtyHop", RH)]),
 ]
-SOLD = [("22300 State Hwy 56", "Southmayd", "$3,000,000"), ("5277 County Road 52", "Celina", "$3,000,000"),
-        ("19 Acres, Hwy 82", "Bells", "$775,000"), ("24533 State Highway 56", "Whitesboro", "$725,000"),
-        ("10.5 Acres, O'Hanlon Road", "Whitesboro", "$420,000"), ("5609 SMU Blvd #301", "Dallas", "$334,000")]
-REVIEW = dict(q="Sonya delivered exceptional results with expert guidance. We couldn\u2019t have asked for a better partner!", who="Park Dental")
+CLOSED = [("877 Melton Road", "Howe", "$3,588,000", "howe-877-melton-road"), ("22300 State Hwy 56", "Southmayd", "$3,000,000", ""),
+          ("5277 County Road 52", "Celina", "$3,000,000", ""), ("19 acres, Hwy 82", "Bells", "$775,000", ""),
+          ("24533 State Highway 56", "Whitesboro", "$725,000", ""), ("10.5 acres, O'Hanlon Road", "Whitesboro", "$420,000", ""),
+          ("13.846 acres, Winn Road (buyer side)", "Collinsville", "$405,000", ""), ("5609 SMU Blvd #301", "Dallas", "$334,000", "")]
+QUOTE = ("Sonya delivered exceptional results with expert guidance. We couldn\u2019t have asked for a better partner!", "Park Dental")
 
-def facts(l):
-    out = []
-    if l["acres"]: out.append((l["acres"], "Acres" if l["acres"] != "1" else "Acre"))
-    if l["beds"]: out.append((l["beds"], "Bedrooms" if l["beds"] != "1" else "Bedroom"))
-    if l["baths"]: out.append((l["baths"], "Baths" if l["baths"] != "1" else "Bath"))
-    if l["sqft"]: out.append((l["sqft"], "Sq ft"))
-    return out
-
-def card(l, pre=""):
-    f = " · ".join(f"{a} {b.lower()}" for a, b in facts(l))
-    return f'''<a class="lcard" href="{pre}homes/{l["slug"]}.html" data-r>
-<span class="lc-img"><img src="{pre}media/f/d/{l["frame"]:03d}.webp" alt="" loading="lazy"><span class="lc-st">{E(l["status"])}</span></span>
-<span class="lc-b"><span class="lc-p">{E(l["price"])}</span><span class="lc-a">{E(l["n"])}</span><span class="lc-u">{E(l["kind"])} · {E(l["city"])}, TX</span><span class="lc-f">{E(f)}</span></span></a>'''
-
-HEAD = lambda title, desc, pre: f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{E(title)}</title><meta name="description" content="{E(desc)}">
-<meta name="theme-color" content="#0b0c0c"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">
-<meta property="og:image" content="{pre}media/poster.jpg">
-<link rel="icon" href="{pre}media/icon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{pre}styles.css">
+def head(title, desc, pre, path, img="media/img/og.jpg"):
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{E(title)}</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{BASE}{path}">
+<meta name="theme-color" content="#f4efe6">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sonya Realty">
+<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">
+<meta property="og:url" content="{BASE}{path}"><meta property="og:image" content="{BASE}{img}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Sonya Realty yard sign in front of a Texas home">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(desc)}"><meta name="twitter:image" content="{BASE}{img}">
+<link rel="icon" href="{pre}media/favicon.svg" type="image/svg+xml"><link rel="icon" href="{pre}media/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{pre}media/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="{pre}assets/site.css">
 </head>'''
 
-NAV = lambda pre: f'''<header class="nav"><a class="brand" href="{pre}index.html#top" aria-label="Sonya Realty">{LOGO}</a>
-<a class="call" href="tel:{TEL}">{PHONE}</a>
-<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span class="mb-t">Menu</span><i aria-hidden="true"></i></button>
-<nav class="menu" id="site-menu" aria-label="Site menu" hidden><a href="{pre}index.html#homes">Properties</a><a href="{pre}index.html#areas">Areas</a><a href="{pre}index.html#story">Sonya's story</a><a href="{pre}index.html#reviews">Clients</a><a href="{pre}index.html#contact">Contact</a><a class="m-tel" href="tel:{TEL}"><span>Call</span>{PHONE}</a></nav></header>'''
+WORD = '<span class="wm"><span class="wm-a">Sonya</span><span class="wm-b">Realty</span></span>'
+def header(pre, solid=False):
+    links = [("Register", "register"), ("Practice", "practice"), ("Sonya", "legacy"), ("Territory", "territory"), ("Contact", "contact")]
+    nav = "".join(f'<li><a href="{pre}index.html#{i}">{t}</a></li>' for t, i in links)
+    return f'''<a class="skip" href="#main">Skip to content</a>
+<div class="util"><div class="wrap util-in"><span>Sonya Realty, LLC</span><span class="util-mid">Texas license #0330549</span><a href="tel:{TEL}">{PHONE}</a></div></div>
+<header class="hd{' is-solid' if solid else ''}" data-hd><div class="wrap hd-in">
+<a class="brand" href="{pre}index.html" aria-label="Sonya Realty home">{WORD}</a>
+<nav class="nav" aria-label="Main"><ul id="navlist">{nav}</ul></nav>
+<a class="hd-call" href="tel:{TEL}">Call Sonya</a>
+<button class="burger" type="button" aria-expanded="false" aria-controls="drawer"><span class="burger-l">Menu</span><span class="burger-i" aria-hidden="true"><i></i><i></i></span></button>
+</div>
+<div class="drawer" id="drawer" hidden><div class="wrap"><ul>{nav}</ul><div class="drawer-foot"><a href="tel:{TEL}">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div></div>
+</header>'''
 
-FOOT = lambda pre: f'''<footer class="foot"><div class="f-logo">{LOGO}</div>
-<div class="f-cols"><div><b>Sonya Rafie</b><span>Founder and broker, Sonya Realty, LLC</span><span>Texas license #0330549</span></div>
-<div><b>Office</b><span>{OFFICE}</span><span>{HOURS}</span></div><div><b>Reach Sonya</b><a href="tel:{TEL}">{PHONE}</a><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
-<p class="legal">Equal Housing Opportunity. Listing and sale details come from public sources (sonyarealty.com, RealtyHop, HAR.com) and are deemed reliable but not guaranteed. Texas law requires brokers to provide the Information About Brokerage Services notice and the Consumer Protection Notice; ask Sonya Realty for copies. Atmospheric film and imagery are for mood and do not depict a specific listing.</p><p class="f-powered"><a href="https://studio.vshmedia.com" aria-label="Powered by VSH Media Studio"><span class="pw-by">Powered by</span><span class="pw-name">VSH Media Studio</span></a></p></footer>'''
+def footer(pre):
+    return f'''<footer class="ft"><div class="wrap">
+<div class="ft-top"><a class="brand ft-brand" href="{pre}index.html" aria-label="Sonya Realty home">{WORD}</a>
+<p class="ft-line">Residential, commercial and investment land across Dallas and North Texas.</p></div>
+<div class="ft-grid">
+<div><h2 class="ft-h">Office</h2><p>{OFFICE1}<br>{OFFICE2}<br>{HOURS}</p></div>
+<div><h2 class="ft-h">Reach Sonya</h2><p><a href="tel:{TEL}">{PHONE}</a><br><a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
+<div><h2 class="ft-h">Broker</h2><p>Sonya Rafie, founder<br>Sonya Realty, LLC<br>Texas license #0330549</p></div>
+<div><h2 class="ft-h">Texas notices</h2><p>Texas law requires brokers to give the Information About Brokerage Services notice and the Consumer Protection Notice. Ask the office for copies.</p></div>
+</div>
+<p class="legal">Equal Housing Opportunity. Listing and sale details come from public sources (sonyarealty.com, RealtyHop, HAR.com) and are deemed reliable but not guaranteed. Film and photography are for atmosphere and do not show a specific listing.</p>
+<p class="powered"><a href="https://studio.vshmedia.com">Powered by VSH Media Studio.</a></p>
+</div></footer>
+<script>window.SR_PRE="{pre}"</script>
+<script src="{pre}assets/site.js" defer></script><script src="{pre}assets/concierge.js" defer></script>'''
 
-CHAT = lambda pre: f'''<script>window.BEN_PRE="{pre}"</script><script src="{pre}chat.js" defer></script>'''
+W, H, LON0, LON1, LAT0, LAT1 = 520, 620, -97.08, -96.30, 32.66, 33.76
+def xy(t):
+    lon, lat = TOWNS[t]; return round((lon - LON0) / (LON1 - LON0) * W, 1), round((LAT1 - lat) / (LAT1 - LAT0) * H, 1)
+def territory_svg():
+    marks = []
+    active = {p["city"] for p in P}
+    closed = {c for _, c, _, _ in CLOSED}
+    for t in TOWNS:
+        x, y = xy(t); cls = "t-act" if t in active else ("t-cl" if t in closed else "t-ref")
+        anchor = "end" if t in ("Whitesboro", "Collinsville", "Southmayd", "Celina") else "start"
+        dx = -10 if anchor == "end" else 10
+        marks.append(f'<g class="town {cls}" data-town="{E(t)}"><circle cx="{x}" cy="{y}" r="{6 if cls=="t-act" else 4}"/><text x="{x+dx}" y="{y+4}" text-anchor="{anchor}">{E(t)}</text></g>')
+    us75 = " ".join(f"{(lon-LON0)/(LON1-LON0)*W:.1f},{(LAT1-lat)/(LAT1-LAT0)*H:.1f}" for lon, lat in [(-96.797, 32.777), (-96.770, 32.90), (-96.70, 33.02), (-96.640, 33.197), (-96.60, 33.33), (-96.612, 33.509), (-96.609, 33.636)])
+    return f'''<svg class="terr" viewBox="0 0 {W} {H}" role="img" aria-labelledby="terr-t terr-d"><title id="terr-t">Map of the towns where Sonya lists and sells</title>
+<desc id="terr-d">Schematic map from Dallas north to Grayson County. Filled dots mark towns with a current listing, outlined dots mark towns with a recent sale.</desc>
+<polyline class="hwy" points="{us75}"/><text class="hwy-l" x="{(-96.66-LON0)/(LON1-LON0)*W:.0f}" y="{(LAT1-33.10)/(LAT1-LAT0)*H:.0f}">US 75</text>
+<text class="cty" x="20" y="40">GRAYSON</text><text class="cty" x="20" y="{(LAT1-33.30)/(LAT1-LAT0)*H:.0f}">COLLIN</text><text class="cty" x="20" y="{(LAT1-32.86)/(LAT1-LAT0)*H:.0f}">DALLAS</text>
+<line class="cl" x1="0" x2="{W}" y1="{(LAT1-33.405)/(LAT1-LAT0)*H:.0f}" y2="{(LAT1-33.405)/(LAT1-LAT0)*H:.0f}"/><line class="cl" x1="0" x2="{W}" y1="{(LAT1-32.99)/(LAT1-LAT0)*H:.0f}" y2="{(LAT1-32.99)/(LAT1-LAT0)*H:.0f}"/>
+{"".join(marks)}</svg>'''
+
+def srcs(p): return " and ".join(ext(u, n) for n, u in p["src"])
+def row(p, pre=""):
+    size = f'<span class="r-n">{E(p["size"])}</span><span class="r-u">{E(p["unit"])}</span>' if p["size"] else '<span class="r-n r-dash" aria-hidden="true">&middot;</span><span class="r-u">Size on request</span>'
+    return f'''<li class="r" data-cat="{p["cat"]}" data-town="{E(p["city"])}"><a class="r-a" href="{pre}properties/{p["slug"]}.html">
+<span class="r-size">{size}</span>
+<span class="r-main"><span class="r-t">{E(p["title"])}</span><span class="r-loc">{E(p["city"])}, {E(COUNTY.get(p["city"],""))}</span></span>
+<span class="r-road"><span class="r-k">Road</span>{E(p["road"])}</span>
+<span class="r-st"><span class="r-k">Status</span>{E(p["status"])}</span>
+<span class="r-p">{E(p["price"])}</span><span class="r-go" aria-hidden="true">&rarr;</span></a></li>'''
 
 def index():
-    beats = []; t = [0.0]
-    def beat(html, dur, cls="", chap="", bid="", gap=.12, hold=False):
-        s = t[0]; beats.append(dict(id=bid, a=round(s, 3), b=round(s + dur, 3), html=html, cls=cls, chap=chap, hold=hold)); t[0] = s + dur + gap
-    anchors = [(0, 0)]
-    # 1 residential exterior with the SOLD sign
-    beat(f'''<p class="eyebrow">Founder and broker, Sonya Realty</p>
-<h1 class="mega"><span>Sonya</span><span>Rafie</span></h1>
-<p class="lede">Homes, commercial property and land across Dallas-Fort Worth and North Texas.</p>
-<div class="cta"><a class="btn" href="tel:{TEL}">Call {PHONE}</a><button class="btn ghost" type="button" data-chat="">Ask Sonya's AI concierge</button></div>
-<p class="cue">Scroll to tour</p>''', 1.05, "b-hero", "01 / Residential", "top", gap=.35)
-    anchors.append((t[0], 70))
-    beat(f'''<p class="eyebrow">Residential</p><h2 class="big">Homes and condos, bought and sold with a clear read on the market.</h2>
-<p class="body">From starter homes to family houses, Sonya searches the market, negotiates on your behalf and guides you through every step.</p><p class="src">Services as described on {lk(SITE,"sonyarealty.com")}</p>''', 1.2, "b-left", "01 / Residential")
-    beat(f'''<div class="stats"><div><b data-count="40">40</b><span>Years in real estate</span></div><div><b>Over $50M</b><span>Total value of sales</span></div><div><b data-count="43">43</b><span>Sales in the last five years</span></div></div>
-<p class="src">Years and sales value as stated on {lk(SITE,"sonyarealty.com")}. Recent sales count from {lk(HAR,"HAR.com")}.</p>''', 1.2, "b-low b-stats", "01 / Residential")
-    # 2 interior: Sonya's story with real portrait
-    anchors.append((t[0], 120))
-    beat('''<p class="eyebrow">Sonya's story</p><h2 class="big">Raised on vision, hard work and integrity.</h2>
-<p class="body">Sonya grew up watching her father, Mostafa Rafie, turn raw land into thriving opportunities after the family came to America. Those lessons still guide how Sonya Realty works with every client.</p><!--out--><figure class="portrait"><span class="pface"><picture><source type="image/webp" srcset="media/sonya-portrait-1x.webp 1x, media/sonya-portrait-2x.webp 2x, media/sonya-portrait-3x.webp 3x"><img id="pimg" src="media/sonya-portrait-2x.png" width="112" height="112" alt="Sonya Rafie"></picture><canvas id="pfx" aria-hidden="true"></canvas><canvas id="pdust" aria-hidden="true"></canvas></span><figcaption>Sonya Rafie<span>Founder and broker</span></figcaption></figure>''', 1.3, "b-left", "02 / Story", "story")
-    beat(f'''<blockquote class="q">"We're here to help you build your future, one piece of land at a time."</blockquote><p class="src">Sonya Realty mission, {lk(SITE + "our-story/","sonyarealty.com")}</p>''', 1.1, "b-center", "02 / Story")
-    # 3 commercial sign and office
-    anchors.append((t[0], 185))
-    beat(f'''<p class="eyebrow">Commercial</p><h2 class="big">Industrial, retail, office and mixed use.</h2>
-<p class="body">Acquisitions, dispositions and leasing strategy for investors, developers and business owners, backed by market analysis and valuations.</p><p class="src">From {lk(SITE + "our-services/","sonyarealty.com")}</p>''', 1.2, "b-left", "03 / Commercial")
-    anchors.append((t[0], 250))
-    def line(l):
-        f = " · ".join(f"{a} {b.lower()}" for a, b in facts(l))
-        return f'<a class="hl" href="homes/{l["slug"]}.html"><span class="hp">{E(l["price"])}</span><span class="ha">{E(l["n"])}</span><span class="hm">{E(l["status"])} · {E(l["city"])}, TX{" · " + E(f) if f else ""}</span></a>'
-    avail = [l for l in LISTINGS if l["status"] != "Sold"]
-    beat(f'''<p class="eyebrow">Listed by Sonya</p><div class="hls">{"".join(line(l) for l in avail[:4])}</div>
-<p class="src">As shown on RealtyHop and HAR.com. {AV} The film is atmospheric and does not show these properties.</p>''', 1.45, "b-low", "03 / Properties", "homes")
-    beat(f'''<p class="eyebrow">Also available</p><div class="hls">{"".join(line(l) for l in avail[4:])}</div>
-<p class="src">As shown on RealtyHop and HAR.com. {AV}</p>''', 1.2, "b-low", "03 / Properties")
-    # 4 investment land
-    anchors.append((t[0], 318))
-    sold = "".join(f'<a class="hl" href="{RH}" target="_blank" rel="noopener"><span class="hp">{E(p)}</span><span class="ha">{E(a)}</span><span class="hm">Sold · {E(c)}, TX · Seller represented</span></a>' for a, c, p in SOLD[:4])
-    beat(f'''<p class="eyebrow">Investment land</p><h2 class="big">Land is where Sonya's story started.</h2>
-<p class="body">Guidance on lots and acreage to develop or hold, with a clear view of market value and growth potential.</p>''', 1.15, "b-left", "04 / Land")
-    beat(f'''<p class="eyebrow">Recent sales, seller represented</p><div class="hls"><a class="hl" href="homes/howe-877-melton-rd.html"><span class="hp">$3,588,000</span><span class="ha">877 Melton Road</span><span class="hm">Sold · Howe, TX · Seller represented</span></a>{sold}</div>
-<p class="src">Transaction history as shown on {lk(RH,"RealtyHop")}.</p>''', 1.4, "b-low", "04 / Land")
-    # 5 areas over the open field
-    anchors.append((t[0], 346))
-    beat(f'''<p class="eyebrow">Where Sonya works</p><ul class="nb"><li>Dallas &amp; Mesquite</li><li>Celina &amp; Collin County</li><li>Sherman, Gunter &amp; Howe</li><li>Whitesboro, Southmayd &amp; Grayson County</li></ul>
-<p class="body">From Dallas city lots to tracts of more than 100 acres in Grayson County.</p><p class="src">Based on listings and sales shown on RealtyHop, HAR.com and Crexi</p>
-<button class="tl" type="button" data-chat="Where does Sonya work?">Ask about an area</button>''', 1.35, "b-left", "05 / Areas", "areas")
-    # 6 client words, monument sign rising
-    anchors.append((t[0], 368))
-    beat(f'''<p class="eyebrow">In a client's words</p><blockquote class="q">"{E(REVIEW["q"])}"</blockquote><p class="src">{E(REVIEW["who"])}, as shown on {lk(SITE,"sonyarealty.com")}</p>''', 1.15, "b-center", "06 / Clients", "reviews")
-    anchors.append((t[0], 392))
-    beat('''<p class="eyebrow">Sonya Realty</p><h2 class="mega2">Build your future.</h2><p class="body">Residential, commercial and land. One call, start to finish.</p>''', 1.1, "b-left", "07 / Next")
-    anchors.append((t[0], 436))
-    beat(f'''<div class="cta"><a class="btn" href="tel:{TEL}">Call {PHONE}</a><a class="btn ghost" href="#contact">Send Sonya a note</a></div>''', 1.0, "b-low b-end", "07 / Next")
-    end = t[0]; anchors.append((end, 450))
-    ld = {"@context": "https://schema.org", "@type": "RealEstateAgent", "name": "Sonya Realty", "founder": {"@type": "Person", "name": "Sonya Rafie"},
-          "telephone": "+1-972-948-9200", "email": EMAIL, "url": SITE, "openingHours": "Mo-Fr 09:00-18:00",
-          "address": {"@type": "PostalAddress", "streetAddress": "1306 Wall St", "addressLocality": "Dallas", "addressRegion": "TX", "postalCode": "75216"},
-          "areaServed": ["Dallas", "Mesquite", "Celina", "Sherman", "Gunter", "Howe", "Whitesboro", "Southmayd", "Grayson County", "Collin County"]}
-    sec = lambda b: f'<section class="beat {b["cls"]}"{" id=" + chr(34) + b["id"] + chr(34) if b["id"] else ""} data-a="{b["a"]}" data-b="{b["b"]}" data-chap="{b["chap"]}"{" data-hold" if b["hold"] else ""}><div class="bi">{b["html"].split("<!--out-->")[0]}</div>{b["html"].split("<!--out-->")[1] if "<!--out-->" in b["html"] else ""}</section>'
-    bhtml = "\n".join(sec(b) for b in beats)
-    tl = json.dumps(dict(anchors=anchors, end=round(end, 3)))
-    return HEAD("Sonya Rafie | Sonya Realty | Dallas-Fort Worth and North Texas Real Estate", "Sonya Rafie, founder and broker of Sonya Realty in Dallas. Residential, commercial and investment land across Dallas-Fort Worth and Grayson County.", "") + f'''
-<body class="home tour"><script type="application/ld+json">{json.dumps(ld)}</script>
-<div class="stage" aria-hidden="true"><canvas id="film"></canvas><img class="poster" id="poster" src="media/poster.jpg" alt=""><div class="scrim"></div><div class="grain"></div></div>
-<div class="meter" aria-hidden="true"><i id="meterbar"></i><span id="chap">01 / Residential</span></div>
-{NAV("")}
-<main class="beats">{bhtml}</main>
-<div id="track"></div>
-<section class="contact-blk" id="contact" data-chap="08 / Contact"><div class="bi"><div class="c-l"><p class="eyebrow">Contact Sonya</p><h2 class="big">Buying, selling, leasing or investing? Start with a conversation.</h2>
-<div class="cl"><a href="tel:{TEL}"><span>Call</span>{PHONE}</a><a href="mailto:{EMAIL}"><span>Email</span>{EMAIL}</a><p><span>Office</span>{OFFICE}</p><p><span>Hours</span>{HOURS}</p></div>
-<div class="cta"><button class="btn ghost" type="button" data-chat="Talk to Sonya">Ask Sonya's AI concierge</button></div></div>
-<form class="lead" id="lead" novalidate>
-<fieldset class="seg"><legend>I'd like to</legend><label><input type="radio" name="intent" value="Buy" checked><span>Buy</span></label><label><input type="radio" name="intent" value="Sell"><span>Sell</span></label><label><input type="radio" name="intent" value="Rent"><span>Rent</span></label></fieldset>
-<label class="fld"><span>Name</span><input name="name" required autocomplete="name"></label>
-<label class="fld"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
-<label class="fld"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>
-<label class="fld"><span>Property type, area or timing</span><textarea name="msg" rows="3"></textarea></label>
-<button class="btn" type="submit">Send to Sonya</button>
-<p class="ok" role="status" hidden>Thank you. Your note is ready for Sonya. <a id="mailgo" href="#">Open it in your email</a> to send, or call {PHONE}.</p>
-</form></div></section>
-{FOOT("")}
-<script>window.TOUR={tl}</script>
-<script src="lenis.min.js"></script><script src="main.js" defer></script>{CHAT("")}
+    rows = "\n".join(row(p) for p in P if p["cat"] != "sold")
+    closed = "\n".join(f'<tr><th scope="row">{f"<a href={chr(34)}properties/{s}.html{chr(34)}>{E(a)}</a>" if s else E(a)}</th><td>{E(c)}</td><td>{E(pr)}</td></tr>' for a, c, pr, s in CLOSED)
+    tabs = "".join(f'<button type="button" class="tab" data-f="{k}" aria-pressed="{"true" if k=="all" else "false"}">{t}</button>' for k, t in [("all", "All"), ("land", "Land"), ("commercial", "Commercial"), ("residential", "Residential"), ("lease", "Lease")])
+    ld = {"@context": "https://schema.org", "@type": "RealEstateAgent", "name": "Sonya Realty", "url": BASE, "image": BASE + "media/img/og.jpg",
+          "founder": {"@type": "Person", "name": "Sonya Rafie"}, "telephone": "+1-972-948-9200", "email": EMAIL,
+          "address": {"@type": "PostalAddress", "streetAddress": OFFICE1, "addressLocality": "Dallas", "addressRegion": "TX", "postalCode": "75216", "addressCountry": "US"},
+          "openingHours": "Mo-Fr 09:00-18:00", "areaServed": sorted({*COUNTY.values()}) + sorted(TOWNS), "sameAs": [SITE, RH, HAR, CREXI]}
+    return head("Sonya Realty | Land, commercial and residential real estate in Dallas and North Texas",
+                "Sonya Rafie, founder and broker of Sonya Realty in Dallas. Investment land, commercial property and homes across Dallas, Collin and Grayson County.", "", "") + f'''
+<body class="home">
+<script type="application/ld+json">{json.dumps(ld)}</script>
+{header("")}
+<main id="main">
+<section class="hero" aria-labelledby="hero-h">
+<div class="hero-media"><video class="hero-v" id="herov" autoplay muted loop playsinline preload="auto" poster="media/hero-poster.jpg" aria-hidden="true" tabindex="-1" data-d="media/hero-1080.mp4" data-m="media/hero-mobile.mp4" data-pm="media/hero-poster-m.jpg"><source src="media/hero-1080.mp4" type="video/mp4"></video><div class="hero-scrim"></div></div>
+<div class="wrap hero-in">
+<p class="kicker">Sonya Rafie &middot; Founder and broker</p>
+<h1 id="hero-h" class="display">One piece of land<br>at a time.</h1>
+<p class="hero-sub">Investment land, commercial property and homes across Dallas, Collin and Grayson County, from a broker with 40 years in Texas real estate.</p>
+<div class="hero-cta"><a class="btn btn-solid" href="#register">See the land register</a><a class="btn btn-line" href="tel:{TEL}">Call {PHONE}</a></div>
+</div>
+<button class="vctl" type="button" id="vctl" aria-pressed="false"><span class="vctl-i" aria-hidden="true"></span><span class="vctl-l">Pause film</span></button>
+</section>
+
+<section class="record" aria-label="Track record"><div class="wrap rec-grid">
+<div class="rec"><span class="rec-n" data-count="40">40</span><span class="rec-l">years in real estate</span></div>
+<div class="rec"><span class="rec-n">Over $50M</span><span class="rec-l">total value of sales</span></div>
+<div class="rec"><span class="rec-n" data-count="43">43</span><span class="rec-l">sales in the last five years</span></div>
+<p class="rec-src">Years and sales value as stated on {ext(SITE, "sonyarealty.com")}. Recent sales count from {ext(HAR, "HAR.com")}.</p>
+</div></section>
+
+<section class="reg" id="register" aria-labelledby="reg-h"><div class="wrap">
+<div class="sec-head"><p class="label">The register</p><h2 id="reg-h" class="h2">What Sonya has on the market now.</h2>
+<p class="lead">Land first, because that is where most of her listings are. Select a row for the map, the road and the source.</p></div>
+<div class="reg-grid">
+<div class="reg-list"><div class="tabs" role="group" aria-label="Filter properties">{tabs}</div>
+<ol class="rows" id="rows">{rows}</ol>
+<p class="note" id="rows-empty" hidden>Nothing in this category right now. Ask Sonya what is coming up.</p>
+<p class="note">As shown on {ext(RH, "RealtyHop")} and {ext(HAR, "HAR.com")}. {AV}</p></div>
+<figure class="reg-map">{territory_svg()}<figcaption><span class="key key-a"></span>Current listing <span class="key key-c"></span>Recent sale</figcaption></figure>
+</div></div></section>
+
+<section class="practice" id="practice" aria-labelledby="pr-h"><div class="wrap">
+<div class="sec-head"><p class="label">The practice</p><h2 id="pr-h" class="h2">Three kinds of ground.</h2></div>
+<div class="pr-grid">
+<article class="pr pr-land"><img src="media/img/investment.webp" alt="Tall grass on open land at sunset" width="1280" height="720" loading="lazy"><div class="pr-b"><h3 class="h3">Investment land</h3><p>Lots and acreage to develop or hold, with a clear view of market value and growth potential, and guidance through each step of the acquisition.</p></div></article>
+<article class="pr"><img src="media/img/commercial.webp" alt="Steel lettering reading Commercial on a glass office building" width="1280" height="720" loading="lazy"><div class="pr-b"><h3 class="h3">Commercial property</h3><p>Industrial, retail, office and mixed use. Acquisitions, dispositions and leasing strategy for investors, developers and business owners.</p></div></article>
+<article class="pr"><img src="media/img/residential.webp" alt="Stone and timber house with a landscaped front walk" width="1280" height="720" loading="lazy"><div class="pr-b"><h3 class="h3">Residential</h3><p>Starter homes to family houses. Sonya searches the market, negotiates on your behalf and stays with you through closing.</p></div></article>
+</div>
+<p class="note">Services as described on {ext(SITE + "our-services/", "sonyarealty.com")}.</p></div></section>
+
+<section class="legacy" id="legacy" aria-labelledby="lg-h"><div class="wrap lg-grid">
+<figure class="lg-photo"><picture><source srcset="media/img/sonya-rafie.webp" type="image/webp"><img src="media/img/sonya-rafie.jpg" alt="Portrait of Sonya Rafie" width="300" height="300" loading="lazy"></picture><figcaption>Sonya Rafie, founder of Sonya Realty</figcaption></figure>
+<div class="lg-text"><p class="label">The legacy</p><h2 id="lg-h" class="h2">It started with her father and a piece of raw land.</h2>
+<p>When Sonya's family came to America after the political instability in Iran, she grew up watching her father, Mostafa Rafie, invest in property and turn raw land into thriving opportunities. That is where her passion for real estate began.</p>
+<p>The lessons were vision, hard work and integrity. Sonya now passes them to her three children, and they guide how Sonya Realty works with every client.</p>
+<blockquote class="lg-q"><p>&ldquo;We&rsquo;re here to help you build your future, one piece of land at a time.&rdquo;</p><footer>Sonya Realty mission</footer></blockquote>
+<p class="note">From {ext(SITE + "our-story/", "Sonya's Story on sonyarealty.com")}.</p></div>
+</div></section>
+
+<section class="closed" aria-labelledby="cl-h"><div class="wrap cl-grid">
+<div><p class="label">Recently closed</p><h2 id="cl-h" class="h2">Sold, seller represented.</h2><p class="lead">A sample of closings from Sonya's public transaction history.</p></div>
+<div class="cl-table"><table><caption class="sr-only">Recent sales</caption><thead><tr><th scope="col">Property</th><th scope="col">Town</th><th scope="col">Price</th></tr></thead><tbody>{closed}</tbody></table>
+<p class="note">Transaction history as shown on {ext(RH, "RealtyHop")}. Sonya represented the seller unless noted.</p></div>
+</div></section>
+
+<section class="terr-s" id="territory" aria-labelledby="tr-h"><div class="wrap tr-grid">
+<div><p class="label">Territory</p><h2 id="tr-h" class="h2">From Dallas city lots to Grayson County acreage.</h2></div>
+<div class="tr-cols">
+<div><h3 class="h4">Dallas County</h3><p>Dallas, Mesquite</p></div>
+<div><h3 class="h4">Collin County</h3><p>Celina</p></div>
+<div><h3 class="h4">Grayson County</h3><p>Sherman, Gunter, Howe, Whitesboro, Southmayd, Bells, Collinsville</p></div>
+</div>
+<p class="note tr-note">Based on listings and sales shown on {ext(RH, "RealtyHop")}, {ext(HAR, "HAR.com")} and {ext(CREXI, "Crexi")}.</p>
+</div></section>
+
+<section class="word" aria-label="Client testimonial"><div class="wrap"><figure><blockquote><p>&ldquo;{E(QUOTE[0])}&rdquo;</p></blockquote><figcaption>{E(QUOTE[1])} <span>as shown on {ext(SITE, "sonyarealty.com")}</span></figcaption></figure></div></section>
+
+<section class="contact" id="contact" aria-labelledby="ct-h"><div class="wrap ct-grid">
+<div class="ct-l"><p class="label">Contact</p><h2 id="ct-h" class="h2">Tell Sonya about the ground you have in mind.</h2>
+<dl class="ct-dl"><div><dt>Call</dt><dd><a href="tel:{TEL}">{PHONE}</a></dd></div><div><dt>Email</dt><dd><a href="mailto:{EMAIL}">{EMAIL}</a></dd></div>
+<div><dt>Office</dt><dd>{OFFICE1}, {OFFICE2}</dd></div><div><dt>Hours</dt><dd>{HOURS}</dd></div></dl>
+<button type="button" class="btn btn-line btn-dark" data-ask="">Ask the office concierge</button></div>
+<form class="lf" id="lf" novalidate aria-describedby="lf-note">
+<fieldset class="lf-intent"><legend>I want to</legend>
+<label class="opt"><input type="radio" name="intent" value="Buy" checked><span><b>Buy</b><small>Land, a building or a home</small></span></label>
+<label class="opt"><input type="radio" name="intent" value="Sell"><span><b>Sell</b><small>Get a read on value</small></span></label>
+<label class="opt"><input type="radio" name="intent" value="Lease"><span><b>Lease</b><small>Commercial or retail space</small></span></label>
+<label class="opt"><input type="radio" name="intent" value="Invest"><span><b>Invest</b><small>Acreage to develop or hold</small></span></label>
+</fieldset>
+<div class="lf-row">
+<div class="f"><label for="f-type">Property type</label><select id="f-type" name="type"><option>Land</option><option>Commercial</option><option>Residential</option><option>Not sure yet</option></select></div>
+<div class="f"><label for="f-acre">Size</label><select id="f-acre" name="size"><option value="">Any size</option><option>Under 1 acre</option><option>1 to 10 acres</option><option>10 to 50 acres</option><option>50 acres or more</option></select></div>
+</div>
+<div class="f"><label for="f-area">Area, road or address <span class="opt-t">(optional)</span></label><input id="f-area" name="area" autocomplete="off"></div>
+<div class="lf-row">
+<div class="f"><label for="f-name">Name</label><input id="f-name" name="name" required autocomplete="name" aria-describedby="e-name"><p class="err" id="e-name" hidden>Please add your name.</p></div>
+<div class="f"><label for="f-phone">Phone <span class="opt-t">(optional)</span></label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+</div>
+<div class="f"><label for="f-email">Email</label><input id="f-email" name="email" type="email" required autocomplete="email" aria-describedby="e-email"><p class="err" id="e-email" hidden>Please add a valid email address.</p></div>
+<div class="f"><label for="f-msg">Anything else <span class="opt-t">(optional)</span></label><textarea id="f-msg" name="msg" rows="3"></textarea></div>
+<button class="btn btn-solid lf-go" type="submit">Prepare my note to Sonya</button>
+<p class="note" id="lf-note">This opens your email app with your note addressed to {EMAIL}. Nothing is sent until you press send.</p>
+<div class="lf-ok" id="lf-ok" role="status" tabindex="-1" hidden><p><b>Your note is ready.</b> If your email app did not open, <a id="lf-mail" href="mailto:{EMAIL}">open it here</a> or call {PHONE}.</p></div>
+</form>
+</div></section>
+</main>
+{footer("")}
 </body></html>'''
 
-def detail(l):
+def detail(p):
     pre = "../"
-    fx = "".join(f"<div><b>{E(a)}</b><span>{E(b)}</span></div>" for a, b in facts(l))
-    notes = "".join(f"<li>{E(x)}</li>" for x in l["notes"])
-    q = f'{l["n"]}, {l["city"]}, TX {l["zip"]}'
-    others = "\n".join(card(o, pre) for o in LISTINGS if o is not l)
-    return HEAD(f'{l["n"]}, {l["city"]} | Sonya Rafie | Sonya Realty', f'{l["n"]}, {l["city"]}, TX. {l["status"]}, {l["price"]}. Sonya Rafie, Sonya Realty.', pre) + f'''
-<body class="detail"><div class="stage still" aria-hidden="true"><img class="poster on" src="{pre}media/f/d/{l["frame"]:03d}.webp" alt=""><div class="scrim"></div></div>
-{NAV(pre)}
-<main>
-<section class="d-hero"><a class="back" href="{pre}index.html#homes">All properties</a>
-<p class="eyebrow" data-r>{E(l["status"])} · {E(l["city"])}, TX</p><h1 class="mega d" data-r>{E(l["n"])}</h1><p class="lede" data-r>{E(l["u"])}, {E(l["city"])}, TX {E(l["zip"])}</p>
-<p class="d-price" data-r>{E(l["price"])}</p></section>
-<section class="panel d-body"><div class="d-grid">
-<div><div class="d-facts" data-r>{fx}<div><b>{E(l["kind"])}</b><span>Type</span></div></div>
-<h2 class="mid" data-r>Highlights</h2><ul class="d-notes" data-r>{notes}</ul><p class="body" data-r>{E(l["role"])}</p>
-<p class="src" data-r>{l["src"]} Photo is atmospheric and does not show this property.</p></div>
-<aside class="d-side" data-r><div class="map"><iframe title="Map of {E(q)}" loading="lazy" src="https://www.google.com/maps?q={E(q).replace(' ', '+')}&amp;output=embed"></iframe></div>
-<a class="btn" href="{pre}index.html#contact">Ask Sonya about this property</a><button class="btn ghost" type="button" data-chat="Tell me about {E(l["n"])}">Ask the AI concierge</button>
-<a class="tl" href="tel:{TEL}">Call {PHONE}</a></aside></div></section>
-<section class="panel more-homes"><h2 class="mid">More from Sonya</h2><div class="lgrid">{others}</div></section>
-</main>{FOOT(pre)}<script src="{pre}main.js" defer></script>{CHAT(pre)}</body></html>'''
+    q = f'{p["addr"]}, {p["city"]}, TX {p["zip"]}'
+    facts = [("Size", f'{p["size"]} {p["unit"]}' if p["size"] else "Ask Sonya"), ("Road", p["road"]), ("Town", f'{p["city"]}, TX {p["zip"]}'), ("County", COUNTY.get(p["city"], "")),
+             ("Type", p["type"]), ("Status", p["status"]), ("Price", p["price"]), ("Representation", p["role"])]
+    dl = "".join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in facts)
+    others = "\n".join(row(o, pre) for o in P if o is not p and o["cat"] != "sold")
+    big = f'<p class="pd-size"><span>{E(p["size"])}</span> {E(p["unit"])}</p>' if p["size"] else ""
+    return head(f'{p["title"]}, {p["city"]} TX | Sonya Realty', f'{p["title"]}, {p["city"]}, Texas. {p["status"]}, {p["price"]}. {p["role"]}, Sonya Realty.', pre, f'properties/{p["slug"]}.html') + f'''
+<body class="pd">
+{header(pre, True)}
+<main id="main">
+<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{pre}index.html">Home</a></li><li><a href="{pre}index.html#register">Register</a></li><li aria-current="page">{E(p["title"])}</li></ol></nav></div>
+<section class="pd-top"><div class="wrap pd-grid">
+<div class="pd-l"><p class="label">{E(p["status"])} &middot; {E(p["city"])}, {E(COUNTY.get(p["city"], ""))}</p>
+<h1 class="h1">{E(p["title"])}</h1>{big}<p class="pd-price">{E(p["price"])}</p>
+<div class="pd-cta"><a class="btn btn-solid" href="{pre}index.html?p={p["slug"]}#contact">Ask Sonya about this property</a><a class="btn btn-line btn-dark" href="tel:{TEL}">Call {PHONE}</a></div></div>
+<div class="pd-map"><iframe title="Map of {E(q)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={E(quote_plus(q))}&amp;output=embed"></iframe><p class="note">Map location from the listing address. Large tracts may not have a single street address, so the pin can be approximate.</p></div>
+</div></section>
+<section class="pd-facts"><div class="wrap"><h2 class="h3">The facts</h2><dl class="facts">{dl}</dl>
+<p class="note">Source: {srcs(p)}. {AV if p["cat"] != "sold" else ""}</p>
+<button type="button" class="btn btn-line btn-dark" data-ask="Tell me about {E(p["title"])}">Ask the office concierge</button></div></section>
+<section class="pd-more"><div class="wrap"><h2 class="h3">More from the register</h2><ol class="rows">{others}</ol></div></section>
+</main>
+{footer(pre)}
+</body></html>'''
 
 (D / "index.html").write_text(index())
-(D / "homes").mkdir(exist_ok=True)
-for l in LISTINGS: (D / "homes" / f'{l["slug"]}.html').write_text(detail(l))
-print("built", len(LISTINGS), "properties")
+(D / "properties").mkdir(exist_ok=True)
+for p in P: (D / "properties" / f'{p["slug"]}.html').write_text(detail(p))
+(D / "assets" / "listings.json").write_text(json.dumps([{k: p[k] for k in ("slug", "title", "city", "status", "price", "size", "unit", "road", "type", "role", "cat")} for p in P], indent=1))
+print("built", len(P), "properties")

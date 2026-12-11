@@ -1,0 +1,93 @@
+[
+ {
+  "slug": "celina-dallas-north-tollway-9-26-acres",
+  "title": "9.26 acres on the Dallas North Tollway",
+  "city": "Celina",
+  "status": "For sale",
+  "price": "$12,500,000",
+  "size": "9.26",
+  "unit": "acres",
+  "road": "Dallas North Tollway",
+  "type": "Land",
+  "role": "Listed by Sonya Rafie",
+  "cat": "land"
+ },
+ {
+  "slug": "sherman-preston-road-151-acres",
+  "title": "151 acres on Preston Road",
+  "city": "Sherman",
+  "status": "For sale",
+  "price": "$18,900,000",
+  "size": "151",
+  "unit": "acres",
+  "road": "Preston Road",
+  "type": "Land",
+  "role": "Listed by Sonya Rafie",
+  "cat": "land"
+ },
+ {
+  "slug": "gunter-fm-121-123-acres",
+  "title": "123 acres on FM 121",
+  "city": "Gunter",
+  "status": "For sale",
+  "price": "$11,999,000",
+  "size": "123",
+  "unit": "acres",
+  "road": "FM 121",
+  "type": "Land",
+  "role": "Listed by Sonya Rafie",
+  "cat": "land"
+ },
+ {
+  "slug": "dallas-820-n-zang-blvd",
+  "title": "820 N Zang Blvd",
+  "city": "Dallas",
+  "status": "For sale",
+  "price": "$1,695,000",
+  "size": "0.32",
+  "unit": "acres",
+  "road": "North Zang Boulevard",
+  "type": "Land, Dallas city lot",
+  "role": "Listed by Sonya Rafie",
+  "cat": "commercial"
+ },
+ {
+  "slug": "dallas-820-n-zang-blvd-suite-120",
+  "title": "820 N Zang Blvd, Suite 120",
+  "city": "Dallas",
+  "status": "For lease",
+  "price": "$3,570 a month",
+  "size": "",
+  "unit": "",
+  "road": "North Zang Boulevard",
+  "type": "Lease space",
+  "role": "Listed by Sonya Rafie",
+  "cat": "lease"
+ },
+ {
+  "slug": "mesquite-3525-susan-drive",
+  "title": "3525 Susan Drive",
+  "city": "Mesquite",
+  "status": "For sale",
+  "price": "$310,000",
+  "size": "1,051",
+  "unit": "sq ft",
+  "road": "Susan Drive",
+  "type": "Single family home, 3 bedrooms, 1 bath",
+  "role": "Listed by Sonya Rafie",
+  "cat": "residential"
+ },
+ {
+  "slug": "howe-877-melton-road",
+  "title": "877 Melton Road",
+  "city": "Howe",
+  "status": "Sold",
+  "price": "$3,588,000",
+  "size": "",
+  "unit": "",
+  "road": "Melton Road",
+  "type": "Land",
+  "role": "Sonya represented the seller",
+  "cat": "sold"
+ }
+]
