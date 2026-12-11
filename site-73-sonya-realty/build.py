@@ -145,7 +145,7 @@ def index():
 {header("")}
 <main id="main">
 <section class="hero" aria-labelledby="hero-h">
-<div class="hero-media"><video class="hero-v" id="herov" autoplay muted loop playsinline preload="auto" poster="media/hero-poster.jpg" aria-hidden="true" tabindex="-1" data-d="media/hero-1080.mp4" data-m="media/hero-mobile.mp4" data-pm="media/hero-poster-m.jpg"><source src="media/hero-1080.mp4" type="video/mp4"></video><div class="hero-scrim"></div></div>
+<div class="hero-media"><video class="hero-v" id="herov" autoplay muted loop playsinline preload="auto" poster="media/hero-poster.jpg" aria-hidden="true" tabindex="-1" data-d="media/hero-1080.mp4" data-m="media/hero-mobile.mp4" data-pm="media/hero-poster-m.jpg"></video><script>(function(){{var v=document.getElementById("herov"),m=matchMedia("(max-width: 760px), (max-aspect-ratio: 4/5)").matches,s=document.createElement("source");if(m)v.poster=v.getAttribute("data-pm");s.src=v.getAttribute(m?"data-m":"data-d");s.type="video/mp4";v.appendChild(s);v.muted=true;}})();</script><noscript><style>.vctl{{display:none}}</style></noscript><div class="hero-scrim"></div></div>
 <div class="wrap hero-in">
 <p class="kicker">Sonya Rafie &middot; Founder and broker</p>
 <h1 id="hero-h" class="display">One piece of land<br>at a time.</h1>

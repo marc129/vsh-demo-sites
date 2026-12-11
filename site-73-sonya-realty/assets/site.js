@@ -5,14 +5,9 @@
   root.classList.add("js");
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Header film: lighter portrait file on small screens, always muted inline so iOS and Android autoplay it. */
+  /* Header film: the inline script in index.html picks the file (portrait 540x960 on small screens); here it stays muted and inline so iOS and Android autoplay it. */
   var v = d.getElementById("herov"), ctl = d.getElementById("vctl");
   if (v) {
-    var small = window.matchMedia("(max-width: 760px), (max-aspect-ratio: 4/5)").matches;
-    if (small) {
-      v.setAttribute("poster", v.dataset.pm);
-      var s = v.querySelector("source"); s.src = v.dataset.m; v.load();
-    }
     v.muted = true; v.defaultMuted = true; v.playsInline = true;
     var setCtl = function (paused) {
       if (!ctl) return;
