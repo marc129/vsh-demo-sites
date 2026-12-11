@@ -84,7 +84,8 @@ def assistant(pre):
 <div class="ai-tease" id="ai-tease" role="dialog" aria-labelledby="ai-tq" hidden><button class="ai-tx" id="ai-tx" type="button" aria-label="Dismiss"><span aria-hidden="true"></span></button><p class="micro">Sonya Realty concierge</p><p class="ai-tq" id="ai-tq"></p><div class="ai-tc" id="ai-tc"></div></div>
 <button class="ai-l" id="ai-l" type="button" aria-expanded="false" aria-controls="ai-p" aria-label="Open the Sonya Realty concierge"><span class="ai-halo" aria-hidden="true"></span><svg class="ai-em" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 3 45 24 24 45 3 24Z" fill="none" stroke="#c9a976" stroke-width="1"/><path d="M24 11 37 24 24 37 11 24Z" fill="none" stroke="#c9a976" stroke-width=".8" opacity=".7"/><path d="M24 3V45M3 24H45" stroke="#c9a976" stroke-width=".6" opacity=".55"/><path d="M24 17 27 24 24 31 21 24Z" fill="#c9a976"/></svg><span class="ai-lb" aria-hidden="true">Ask Sonya Realty</span></button>
 <section class="ai-p" id="ai-p" role="dialog" aria-modal="false" aria-labelledby="ai-h" hidden>
-<header class="ai-hd"><div><p class="micro">Sonya Realty assistant</p><h2 id="ai-h" class="ai-t">How may we help?</h2></div><button class="ai-x" id="ai-x" type="button" aria-label="Close assistant"><span aria-hidden="true"></span></button></header>
+<header class="ai-hd"><div><p class="micro">Sonya Realty assistant</p><h2 id="ai-h" class="ai-t">How may we help?</h2></div><button class="ai-back" id="ai-back" type="button">Return to page</button><button class="ai-x" id="ai-x" type="button" aria-label="Close assistant"><span aria-hidden="true"></span></button></header>
+<div class="ai-en" id="ai-en" hidden><p class="micro">One moment before you go</p><p class="ai-enh">Before you go, can Sonya Realty help you find the right property?</p><p class="ai-ens">Ask anything about land, commercial or residential property in Dallas and North Texas. Sonya's concierge answers right here.</p></div>
 <div class="ai-log" id="ai-log" role="log" tabindex="0" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></div>
 <div class="ai-q" id="ai-q"></div>
 <form class="ai-f" id="ai-f" autocomplete="on"><label class="vh" for="ai-in">Your message</label><input id="ai-in" name="q" type="text" placeholder="Ask about a property, selling land, or a consultation"><button type="submit" class="ai-s">Send</button></form>
@@ -120,7 +121,11 @@ def sold_card(s):
 <span class="pc-img"><img src="media/plat/{plat}-sm.webp" alt="Map plate of {E(c)}, Texas" width="800" height="500" loading="lazy"><span class="pc-st">Sold</span></span>
 <span class="pc-b"><span class="pc-p">{E(pr)}</span><span class="pc-n">{E(a)}</span><span class="pc-c">{E(c)}, Texas</span><span class="pc-s"><span>{E(rep)}</span></span></span></div></li>'''
 
+TESTIMONIALS = [(QUOTE[0], QUOTE[1], "Client of Sonya Realty")]
 def index():
+    praise_slides = "".join(f'''<figure class="praise-s"{'' if i == 0 else ' hidden'}><span class="praise-m" aria-hidden="true">&ldquo;</span><blockquote><p>{E(q)}</p></blockquote><figcaption><span class="praise-rule" aria-hidden="true"></span><span class="praise-who">{E(who)}</span><span class="praise-rel">{E(rel)}</span></figcaption></figure>''' for i, (q, who, rel) in enumerate(TESTIMONIALS))
+    n = len(TESTIMONIALS)
+    praise_ctl = (f'<div class="praise-nav"><button type="button" class="praise-b" data-d="-1" aria-label="Previous testimonial"><span aria-hidden="true">&larr;</span></button><span class="praise-c"><span id="praise-i">01</span> / {n:02d}</span><button type="button" class="praise-b" data-d="1" aria-label="Next testimonial"><span aria-hidden="true">&rarr;</span></button></div>' if n > 1 else "")
     active = "\n".join(card(p) for p in L if p["kind"] != "sold")
     sold = card([p for p in L if p["kind"] == "sold"][0]) + "\n".join(sold_card(s) for s in SOLD)
     flt = "".join(f'<button type="button" class="fl" data-f="{k}" aria-pressed="{"true" if k == "all" else "false"}">{t}</button>' for k, t in [("all", "All"), ("land", "Land"), ("commercial", "Commercial"), ("residential", "Residential")])
@@ -192,12 +197,11 @@ def index():
 <p class="fine fine-lt">Markets drawn from listings and sales shown on {ext(RH, "RealtyHop")}, {ext(HAR, "HAR.com")} and {ext(CREXI, "Crexi")}. Photography is atmospheric.</p>
 </div></section>
 
-<section class="praise" id="praise" aria-label="Client praise"><div class="shell praise-in">
-<span class="praise-m" aria-hidden="true">&ldquo;</span>
-<blockquote><p>{E(QUOTE[0])}</p></blockquote>
-<p class="micro">{E(QUOTE[1])}</p>
-
-</div></section>
+<section class="praise" id="praise" aria-labelledby="praise-h"><div class="shell">
+<div class="praise-fr">
+<div class="praise-top"><p class="micro" id="praise-h">Client praise</p>{praise_ctl}</div>
+<div class="praise-track" id="praise-track" aria-live="polite">{praise_slides}</div>
+</div></div></section>
 
 <section class="consult" id="consult" aria-labelledby="co-h"><div class="shell consult-in">
 <div class="co-l"><p class="micro micro-lt">Private consultation</p><h2 id="co-h" class="h-xl h-lt">Begin a conversation</h2>

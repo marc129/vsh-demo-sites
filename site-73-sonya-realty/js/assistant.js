@@ -20,6 +20,17 @@
     });
     log.appendChild(m); log.scrollTop = log.scrollHeight; return m;
   }
+  function rich(text) {
+    var parts = [], re = /(https?:\/\/[^\s)]+[^\s).,])|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|(\(972\) 948-9200)/g, last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) parts.push(text.slice(last, m.index));
+      if (m[1]) { var u = m[1], own = u.indexOf("marc129.github.io/vsh-demo-sites/site-73-sonya-realty/") > -1; parts.push({ t: own ? "View the listing" : u, h: own ? pre + u.split("site-73-sonya-realty/")[1] : u }); }
+      else if (m[2]) parts.push({ t: m[2], h: "mailto:" + m[2] }); else parts.push({ t: m[3], h: "tel:" + OFFICE.tel });
+      last = re.lastIndex;
+    }
+    if (last < text.length) parts.push(text.slice(last));
+    return parts;
+  }
   function chips(list) {
     Q.innerHTML = "";
     list.forEach(function (c) { var b = node("button", "ai-c", c[0]); b.type = "button"; b.addEventListener("click", function () { say(c[0], "me"); c[1](); }); Q.appendChild(b); });
@@ -66,8 +77,8 @@
   }
   function markets() { say("Sonya works across " + F.markets.join(", ") + ", from Dallas city lots north along the Tollway, Preston Road and US 75 into Grayson County."); offer(null, ""); }
 
-  var STARTERS = [["Buying land or commercial", function () { showList(active.filter(function (x) { return x.kind === "land" || x.kind === "commercial"; }), "Here is what Sonya currently offers in land and commercial property:", "Buying"); }],
-    ["Thinking of selling", function () { sell(); }], ["Ask about a listing", function () { listings(); }]];
+  var STARTERS = [["Buying land or commercial", function () { ask_ai("I am interested in buying land or commercial property in North Texas."); }],
+    ["Thinking of selling", function () { ask_ai("I am thinking of selling a tract of land I own."); }], ["Ask about a listing", function () { ask_ai("Which properties do you have listed right now?"); }]];
 
   /* Lead capture */
   var STEPS = ["name", "contact", "interest", "note"];
@@ -100,6 +111,7 @@
     if (lead.note) body.push("", lead.note);
     body.push("", lead.name, c);
     var href = "mailto:" + OFFICE.email + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body.join("\n"));
+    try { sessionStorage.setItem("sr-lead", "1"); } catch (e) {}
     w.SR_LEAD = { name: lead.name, contact: c, interest: lead.interest, property: lead.prop ? lead.prop.slug : "", note: lead.note, mailto: href };
     say(["Your request is ready:", { br: 1 }, lead.name + ", " + c, { br: 1 }, (lead.interest || "Consultation") + (lead.prop ? ", " + lead.prop.name + ", " + lead.prop.city : ""), { br: 1 }, "Send it to Sonya by email, or continue in the consultation form."]);
     var xf = d.getElementById("xf"), done = lead; lead = null;
@@ -155,37 +167,95 @@
     say("I only answer from Sonya Realty's published details, so let me pass your question to Sonya personally. May I have your name?");
     lead = { step: 0, prop: null, interest: "", note: t }; chips([["Cancel", cancel]]);
   }
+  /* Live concierge: Cloudflare Workers AI grounded on Sonya Realty's verified facts; the scripted answers above are only a fallback */
+  var API = "https://sonya-ai-concierge.opensignal-tracker.workers.dev/chat", hist = [], busy = false, offline = false;
+  function typing() { var m = node("div", "ai-m ai-bot ai-typing"); m.setAttribute("aria-label", "Concierge is typing"); m.appendChild(node("i")); m.appendChild(node("i")); m.appendChild(node("i")); log.appendChild(m); log.scrollTop = log.scrollHeight; return m; }
+  function aiLead(L2) {
+    var c = String(L2.contact || ""), g = String(L2.goal || "").toLowerCase(), prop = null;
+    if (L2.property) { var q = String(L2.property).toLowerCase(); F.listings.forEach(function (x) { var n = x.name.toLowerCase(); if ((q.indexOf(n) > -1 || n.indexOf(q) > -1) && (!prop || n.length > prop.name.length)) prop = x; }); }
+    lead = { name: String(L2.name || "").trim(), contact: c, interest: g ? g.charAt(0).toUpperCase() + g.slice(1) : "", prop: prop, note: String(L2.note || "") };
+    try { sessionStorage.setItem("sr-lead", "1"); } catch (e) {}
+    finish();
+  }
+  function ask_ai(t) {
+    if (offline) return answer(t);
+    hist.push({ role: "user", content: t }); busy = true; var dots = typing(), ctl = w.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: hist.slice(-8), context: d.title }), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (res) {
+        clearTimeout(timer); dots.remove(); busy = false;
+        var text = String(res.reply || "").replace(/[\u2014\u2013]/g, ","); hist.push({ role: "assistant", content: text });
+        var m = say(rich(text)); m.setAttribute("data-ai", "1"); w.SR_AI_LAST = text;
+        if (res.lead && res.lead.name && res.lead.contact) aiLead(res.lead);
+        else chips([["Talk to Sonya directly", function () { startLead(); }], ["Call " + OFFICE.phone, function () { w.location.href = "tel:" + OFFICE.tel; }]]);
+      })
+      .catch(function () { clearTimeout(timer); dots.remove(); busy = false; hist.pop(); offline = true; answer(t); });
+  }
   form.addEventListener("submit", function (e) {
-    e.preventDefault(); var t = inp.value.trim(); if (!t) return; inp.value = ""; say(t, "me");
-    if (lead) leadInput(t); else answer(t);
+    e.preventDefault(); var t = inp.value.trim(); if (!t || busy) return; inp.value = ""; say(t, "me");
+    if (lead) leadInput(t); else ask_ai(t);
   });
 
+  var EN = d.getElementById("ai-en");
   function open(auto) {
-    if (auto === true) { auto = true; } else { auto = false; }
+    auto = auto === true;
     P.hidden = false; L.setAttribute("aria-expanded", "true"); root.classList.add("on");
-    hideTease();
-    if (!started) { started = true; say(ICE); icebreak(); }
+    hideTease(); seen();
+    if (!started) { started = true; say(ICE); if (hist.length === 0) hist.push({ role: "assistant", content: ICE }); icebreak(); }
     if (!auto) inp.focus();
   }
-  function close() { P.hidden = true; L.setAttribute("aria-expanded", "false"); root.classList.remove("on"); remember(); L.focus(); }
+  function close() {
+    var was = root.classList.contains("engulf");
+    P.hidden = true; L.setAttribute("aria-expanded", "false"); root.classList.remove("on", "engulf"); P.setAttribute("aria-modal", "false"); d.documentElement.classList.remove("ai-lock");
+    if (EN) EN.hidden = true; remember(); L.focus(); void was;
+  }
+  function engulf() {
+    root.classList.add("engulf"); P.setAttribute("aria-modal", "true"); d.documentElement.classList.add("ai-lock"); if (EN) EN.hidden = false;
+    open(true);
+    if (started) { say("Before you go, may I help you find the right property, or pass a quick note to Sonya?"); chips(STARTERS); }
+    var b = d.getElementById("ai-back"); if (b) b.focus();
+  }
   L.addEventListener("click", function () { P.hidden ? open() : close(); });
   X.addEventListener("click", close);
+  var back = d.getElementById("ai-back"); if (back) back.addEventListener("click", close);
   d.addEventListener("keydown", function (e) {
+    if (root.classList.contains("engulf") && e.key === "Tab") {
+      var f = [].slice.call(P.querySelectorAll("button, a, input, [tabindex='0']")).filter(function (x) { return x.offsetParent !== null; }), k = f.indexOf(d.activeElement);
+      if (e.shiftKey && k <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && k === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
     if (e.key !== "Escape") return; var s = d.getElementById("side"); if (s && !s.hidden) return;
     if (!P.hidden) close(); else if (T && !T.hidden) { hideTease(); remember(); L.focus(); }
   });
 
-  /* Icebreaker: on the home page the concierge opens on its own after a few seconds, once per session */
+  /* Natural invitation: opens once per session after 30% of the page is read or after a two minute pause */
   var T = d.getElementById("ai-tease"), TX = d.getElementById("ai-tx"), TQ = d.getElementById("ai-tq"), TC = d.getElementById("ai-tc");
-  function remember() { try { sessionStorage.setItem("sr-ai-closed", "1"); } catch (e) {} }
+  function ss(k, v) { try { if (v) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function remember() { ss("sr-ai-closed", "1"); }
+  function seen() { ss("sr-ai-seen", "1"); }
   function hideTease() { if (T) T.hidden = true; }
   if (TQ) TQ.textContent = ICE;
   if (TC) STARTERS.forEach(function (c) { var b = node("button", "ai-c", c[0]); b.type = "button"; b.addEventListener("click", function () { open(true); started = true; say(c[0], "me"); c[1](); inp.focus(); }); TC.appendChild(b); });
   if (TX) TX.addEventListener("click", function () { hideTease(); remember(); L.focus(); });
-  var dismissed = false; try { dismissed = sessionStorage.getItem("sr-ai-closed") === "1"; } catch (e) {}
-  if (d.body.classList.contains("pg-home") && !dismissed) setTimeout(function () {
-    var s = d.getElementById("side"); if ((s && !s.hidden) || !P.hidden) return;
-    if (w.matchMedia("(max-width: 640px)").matches) { if (T) T.hidden = false; } else open(true);
-  }, 4000);
-  w.SR_AI = { open: open, close: close };
+  var drawerOpen = function () { var s = d.getElementById("side"); return s && !s.hidden; };
+  var invited = false, STALL = 120000, stallT = null;
+  function invite(why) {
+    if (invited || ss("sr-ai-seen") || ss("sr-ai-closed") || !P.hidden) return;
+    if (drawerOpen()) return;
+    invited = true; w.removeEventListener("scroll", onScroll); clearTimeout(stallT); w.SR_AI_TRIGGER = why;
+    if (w.matchMedia("(max-width: 640px)").matches) { if (T) { T.hidden = false; seen(); } } else open(true);
+  }
+  function onScroll() { var max = d.documentElement.scrollHeight - w.innerHeight; if (max > 0 && w.scrollY / max >= 0.3) invite("scroll"); }
+  w.addEventListener("scroll", onScroll, { passive: true });
+  stallT = setTimeout(function () { invite("stall"); }, STALL);
+
+  /* Exit intent (desktop): one last, full screen invitation */
+  var t0 = Date.now();
+  d.addEventListener("mouseout", function (e) {
+    if (e.relatedTarget || e.clientY > 4 || Date.now() - t0 < 5000) return;
+    if (ss("sr-ai-exit") || ss("sr-lead") || drawerOpen() || root.classList.contains("engulf")) return;
+    if (!w.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    ss("sr-ai-exit", "1"); w.SR_AI_TRIGGER = "exit"; engulf();
+  });
+  w.SR_AI = { open: open, close: close, engulf: engulf, stallMs: STALL, api: API };
 })();

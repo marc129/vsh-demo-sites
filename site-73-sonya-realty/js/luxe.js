@@ -75,6 +75,15 @@
   var goSold = function () { if (location.hash === "#sales") { var b = d.querySelector('.seg-b[data-v="sold"]'); if (b) b.click(); } };
   goSold(); w.addEventListener("hashchange", goSold);
 
+  /* Testimonials: previous / next with arrow keys */
+  var pt = d.getElementById("praise-track");
+  if (pt) {
+    var sl = pt.querySelectorAll(".praise-s"), pi = 0, pc = d.getElementById("praise-i");
+    var show = function (n) { pi = (n + sl.length) % sl.length; sl.forEach(function (s, k) { s.hidden = k !== pi; }); if (pc) pc.textContent = (pi < 9 ? "0" : "") + (pi + 1); };
+    d.querySelectorAll(".praise-b").forEach(function (b) { b.addEventListener("click", function () { show(pi + parseInt(b.dataset.d, 10)); }); });
+    var pr = d.getElementById("praise"); if (pr && sl.length > 1) pr.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") show(pi - 1); if (e.key === "ArrowRight") show(pi + 1); });
+  }
+
   /* Reveal */
   var rv = d.querySelectorAll(".intro-in, .props-top, .pc, .num, .meet-t, .mkts-top, .mk, .praise-in, .co-l, .xf, .es-dl, .es-side");
   if ("IntersectionObserver" in w && !reduce) {
