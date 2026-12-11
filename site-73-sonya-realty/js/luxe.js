@@ -84,13 +84,31 @@
   var goSold = function () { if (location.hash === "#sales") { var b = d.querySelector('.seg-b[data-v="sold"]'); if (b) b.click(); } };
   goSold(); w.addEventListener("hashchange", goSold);
 
-  /* Testimonials: previous / next with arrow keys */
+  /* Testimonials: horizontal scroll track, arrows and counter follow the scroll position */
   var pt = d.getElementById("praise-track");
   if (pt) {
-    var sl = pt.querySelectorAll(".praise-s"), pi = 0, pc = d.getElementById("praise-i");
-    var show = function (n) { pi = (n + sl.length) % sl.length; sl.forEach(function (s, k) { s.hidden = k !== pi; }); if (pc) pc.textContent = (pi < 9 ? "0" : "") + (pi + 1); };
-    d.querySelectorAll(".praise-b").forEach(function (b) { b.addEventListener("click", function () { show(pi + parseInt(b.dataset.d, 10)); }); });
-    var pr = d.getElementById("praise"); if (pr && sl.length > 1) pr.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") show(pi - 1); if (e.key === "ArrowRight") show(pi + 1); });
+    var sl = [].slice.call(pt.querySelectorAll(".praise-s")), pc = d.getElementById("praise-i"), bs = [].slice.call(d.querySelectorAll(".praise-b")), pi = 0;
+    var pad = function (n) { return (n < 9 ? "0" : "") + (n + 1); };
+    var current = function () {
+      var max = pt.scrollWidth - pt.clientWidth;
+      if (pt.scrollLeft >= max - 2) return sl.length - 1;
+      var x = pt.getBoundingClientRect().left, best = 0, bd = Infinity;
+      sl.forEach(function (s, k) { var dd = Math.abs(s.getBoundingClientRect().left - x); if (dd < bd) { bd = dd; best = k; } });
+      return best;
+    };
+    var sync = function () {
+      pi = current(); if (pc) pc.textContent = pad(pi);
+      bs.forEach(function (b) { var dir = parseInt(b.dataset.d, 10); b.disabled = dir < 0 ? pi === 0 : pi === sl.length - 1; });
+    };
+    var slideTo = function (n) {
+      n = Math.max(0, Math.min(sl.length - 1, n));
+      var left = pt.scrollLeft + sl[n].getBoundingClientRect().left - pt.getBoundingClientRect().left;
+      pt.scrollTo({ left: left, behavior: reduce ? "auto" : "smooth" });
+    };
+    bs.forEach(function (b) { b.addEventListener("click", function () { slideTo(pi + parseInt(b.dataset.d, 10)); }); });
+    pt.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") { e.preventDefault(); slideTo(pi + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); slideTo(pi - 1); } });
+    var tk = null; pt.addEventListener("scroll", function () { clearTimeout(tk); tk = setTimeout(sync, 60); }, { passive: true });
+    w.addEventListener("resize", sync); sync();
   }
 
   /* Reveal */

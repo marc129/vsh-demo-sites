@@ -157,16 +157,23 @@ a.pc-a:hover .pc-n{text-decoration:underline}
 .mk-h{font:300 clamp(32px,3vw,46px)/1.05 var(--serif);margin:0 0 10px}
 .mk-t p:last-child{margin:0;font-size:14.5px;color:#e6e0d6;max-width:34ch}
 .mkts .fine{text-align:center;margin-left:auto;margin-right:auto}
-/* praise: editorial testimonial */
+/* praise: editorial testimonials in a horizontal scroll */
+.praise-track{display:flex;gap:clamp(18px,2.4vw,36px);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scroll-padding-inline:0;padding:4px 0 18px;scrollbar-width:thin;scrollbar-color:var(--gold-dk) transparent;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.praise-track::-webkit-scrollbar{height:2px}.praise-track::-webkit-scrollbar-thumb{background:var(--gold-dk)}.praise-track::-webkit-scrollbar-track{background:var(--hl2)}
+.praise-track:focus-visible{outline:1px solid var(--gold-dk);outline-offset:6px}
+.praise-track .praise-s{flex:0 0 80%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;min-height:100%;padding:clamp(26px,3.4vw,56px) clamp(18px,3vw,48px);border:1px solid var(--hl);background:rgba(255,255,255,.28)}
+.praise-b[disabled]{opacity:.35;cursor:default}
+.praise-b:not([disabled]):hover{border-color:var(--gold-dk);color:var(--gold-dk)}
+@media (max-width:640px){.praise-track .praise-s{flex-basis:86%}.praise-track{gap:14px}}
 .praise{background:var(--al);padding:clamp(90px,11vw,170px) 0}
 .praise-fr{position:relative;border:1px solid var(--hl2);padding:clamp(34px,5vw,72px) clamp(24px,7vw,120px) clamp(48px,6vw,90px)}
 .praise-fr::before{content:"";position:absolute;inset:12px;border:1px solid var(--hl);pointer-events:none}
 .praise-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(30px,4vw,56px)}
 .praise-top .micro{margin:0}
 .praise-s{margin:0;text-align:center}
-.praise-m{display:block;font:300 clamp(110px,12vw,170px)/.5 var(--serif);color:var(--gold);height:.42em;margin-bottom:12px}
+.praise-m{display:block;font:300 clamp(90px,9vw,140px)/.5 var(--serif);color:var(--gold);height:.42em;margin-bottom:12px}
 .praise blockquote{margin:0 auto 38px}
-.praise blockquote p{margin:0 auto;max-width:21ch;font:300 italic clamp(32px,4.2vw,64px)/1.14 var(--serif);color:var(--ink)}
+.praise blockquote p{margin:0 auto;max-width:20ch;font:300 italic clamp(28px,3.1vw,48px)/1.16 var(--serif);color:var(--ink)}
 .praise figcaption{display:flex;flex-direction:column;align-items:center;gap:10px}
 .praise-rule{width:56px;height:1px;background:var(--gold)}
 .praise-who{font:500 12px/1 var(--sans);letter-spacing:.32em;text-transform:uppercase}

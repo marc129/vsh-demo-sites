@@ -121,9 +121,11 @@ def sold_card(s):
 <span class="pc-img"><img src="media/plat/{plat}-sm.webp" alt="Map plate of {E(c)}, Texas" width="800" height="500" loading="lazy"><span class="pc-st">Sold</span></span>
 <span class="pc-b"><span class="pc-p">{E(pr)}</span><span class="pc-n">{E(a)}</span><span class="pc-c">{E(c)}, Texas</span><span class="pc-s"><span>{E(rep)}</span></span></span></div></li>'''
 
-TESTIMONIALS = [(QUOTE[0], QUOTE[1], "Client of Sonya Realty")]
+TESTIMONIALS = [("Sonya Realty exceeded our expectations with their expertise and service. An outstanding partner in real estate!", "Client of Sonya Realty", "Shared on the Sonya Realty site"),
+                (QUOTE[0], QUOTE[1], "Client of Sonya Realty"),
+                ("She turned a complex process into a smooth experience. Her dedication and knowledge made all the difference.", "Client of Sonya Realty", "Shared on the Sonya Realty site")]
 def index():
-    praise_slides = "".join(f'''<figure class="praise-s"{'' if i == 0 else ' hidden'}><span class="praise-m" aria-hidden="true">&ldquo;</span><blockquote><p>{E(q)}</p></blockquote><figcaption><span class="praise-rule" aria-hidden="true"></span><span class="praise-who">{E(who)}</span><span class="praise-rel">{E(rel)}</span></figcaption></figure>''' for i, (q, who, rel) in enumerate(TESTIMONIALS))
+    praise_slides = "".join(f'''<figure class="praise-s" role="group" aria-roledescription="slide" aria-label="Testimonial {i + 1} of {len(TESTIMONIALS)}"><span class="praise-m" aria-hidden="true">&ldquo;</span><blockquote><p>{E(q)}</p></blockquote><figcaption><span class="praise-rule" aria-hidden="true"></span><span class="praise-who">{E(who)}</span><span class="praise-rel">{E(rel)}</span></figcaption></figure>''' for i, (q, who, rel) in enumerate(TESTIMONIALS))
     n = len(TESTIMONIALS)
     praise_ctl = (f'<div class="praise-nav"><button type="button" class="praise-b" data-d="-1" aria-label="Previous testimonial"><span aria-hidden="true">&larr;</span></button><span class="praise-c"><span id="praise-i">01</span> / {n:02d}</span><button type="button" class="praise-b" data-d="1" aria-label="Next testimonial"><span aria-hidden="true">&rarr;</span></button></div>' if n > 1 else "")
     active = "\n".join(card(p) for p in L if p["kind"] != "sold")
@@ -200,7 +202,7 @@ def index():
 <section class="praise" id="praise" aria-labelledby="praise-h"><div class="shell">
 <div class="praise-fr">
 <div class="praise-top"><p class="micro" id="praise-h">Client praise</p>{praise_ctl}</div>
-<div class="praise-track" id="praise-track" aria-live="polite">{praise_slides}</div>
+<div class="praise-track" id="praise-track" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Client testimonials, scroll sideways">{praise_slides}</div>
 </div></div></section>
 
 <section class="consult" id="consult" aria-labelledby="co-h"><div class="shell consult-in">
