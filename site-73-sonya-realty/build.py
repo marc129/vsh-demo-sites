@@ -243,7 +243,10 @@ def index():
 
 def detail(p):
     pre = "../"
-    q = f'{p["addr"]}, {p["city"]}, TX {p["zip"]}'
+    tract = not p["addr"][0].isdigit()
+    q = f'{p["city"]}, TX {p["zip"]}' if tract else f'{p["addr"]}, {p["city"]}, TX {p["zip"]}'
+    mapnote = "This tract has no single street address, so the map shows the town. Ask Sonya for the exact location." if tract else "Map location from the listing address."
+    h1 = f'{p["road"]}, {p["city"]}' if p["size"] and p["title"].startswith(p["size"]) else p["title"]
     facts = [("Size", f'{p["size"]} {p["unit"]}' if p["size"] else "Ask Sonya"), ("Road", p["road"]), ("Town", f'{p["city"]}, TX {p["zip"]}'), ("County", COUNTY.get(p["city"], "")),
              ("Type", p["type"]), ("Status", p["status"]), ("Price", p["price"]), ("Representation", p["role"])]
     dl = "".join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in facts)
@@ -253,12 +256,12 @@ def detail(p):
 <body class="pd">
 {header(pre, True)}
 <main id="main">
-<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{pre}index.html">Home</a></li><li><a href="{pre}index.html#register">Register</a></li><li aria-current="page">{E(p["title"])}</li></ol></nav></div>
+<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{pre}index.html">Home</a></li><li><a href="{pre}index.html#register">Register</a></li><li aria-current="page">{E(h1)}</li></ol></nav></div>
 <section class="pd-top"><div class="wrap pd-grid">
 <div class="pd-l"><p class="label">{E(p["status"])} &middot; {E(p["city"])}, {E(COUNTY.get(p["city"], ""))}</p>
-<h1 class="h1">{E(p["title"])}</h1>{big}<p class="pd-price">{E(p["price"])}</p>
+<h1 class="h1">{E(h1)}</h1>{big}<p class="pd-price">{E(p["price"])}</p>
 <div class="pd-cta"><a class="btn btn-solid" href="{pre}index.html?p={p["slug"]}#contact">Ask Sonya about this property</a><a class="btn btn-line btn-dark" href="tel:{TEL}">Call {PHONE}</a></div></div>
-<div class="pd-map"><iframe title="Map of {E(q)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={E(quote_plus(q))}&amp;output=embed"></iframe><p class="note">Map location from the listing address. Large tracts may not have a single street address, so the pin can be approximate.</p></div>
+<div class="pd-map"><iframe title="Map of {E(q)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={E(quote_plus(q))}&amp;output=embed"></iframe><p class="note">{mapnote}</p></div>
 </div></section>
 <section class="pd-facts"><div class="wrap"><h2 class="h3">The facts</h2><dl class="facts">{dl}</dl>
 <p class="note">Source: {srcs(p)}. {AV if p["cat"] != "sold" else ""}</p>
