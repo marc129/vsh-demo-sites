@@ -65,10 +65,10 @@ function hiGet(i){if(i<0||i>=N)return null;const k=R.dir+'/'+i;let e=hi.get(k);i
  (im.decode?im.decode():new Promise((r,j)=>{im.onload=r;im.onerror=j})).then(()=>{e.im=im;e.ok=1;lastKey=''},()=>hi.delete(k));
  if(hi.size>10){for(const [kk,v] of hi){if(Math.abs(v.i-i)>2||!kk.startsWith(R.dir)){hi.delete(kk);if(hi.size<=10)break}}}
  return e}
-let atRest=false,lastY=-1,restT=0;let ctx,set,N,imgs,ready,state,cur=0,shown=-1,lastKey='',cw=0,ch=0,dir=1,touch=false,inflight=0,lastTarget=0;
+let atRest=false,lastY=-1,restT=0;let hctx,hcv=null,hcvOn=false,lowRes=false,Q=1,sizeKey='',bm=[],bmSet=new Set(),bmBusy=null,bmInfl=0,prevT=0;let ctx,set,N,imgs,ready,state,cur=0,shown=-1,lastKey='',cw=0,ch=0,dir=1,touch=false,inflight=0,lastTarget=0;
 const pickSet=()=>(innerWidth/innerHeight<.9||innerWidth<700)?'m':'d';
 const MAXQ=matchMedia('(pointer:coarse)').matches?4:6;
-function initSet(k){set=SETS[k];N=set.n;pickRest();hi.clear();imgs=new Array(N);ready=new Uint8Array(N);state=new Uint8Array(N);inflight=0;shown=-1;lastKey='';pump()}
+function initSet(k){for(const i of bmSet){try{bm[i].close()}catch(_){}}bmSet.clear();bm=new Array(SETS[k].n);bmBusy=new Uint8Array(SETS[k].n);bmInfl=0;set=SETS[k];N=set.n;pickRest();hi.clear();imgs=new Array(N);ready=new Uint8Array(N);state=new Uint8Array(N);inflight=0;shown=-1;lastKey='';pump()}
 function want(){/* next missing frame: dense window ahead of the playhead in scroll direction, a little behind, then a coarse skeleton, then everything */
  const p=Math.round(cur);
  for(let o=0;o<90;o++){const i=p+dir*o;if(i>=0&&i<N&&!state[i])return i;if(o<16){const j=p-dir*o;if(j>=0&&j<N&&!state[j])return j}}
@@ -77,19 +77,26 @@ function want(){/* next missing frame: dense window ahead of the playhead in scr
 let hiWait=false;function pump(){while(!hiWait&&inflight<MAXQ){const i=want();if(i<0)return;state[i]=1;inflight++;const k=set;const im=new Image();im.decoding='async';
  im.src='media/f/'+k.dir+'/'+String(i+1).padStart(3,'0')+'.webp';
  const done=ok=>{if(k!==set)return;inflight--;if(ok){imgs[i]=im;ready[i]=1;if(lastKey[0]!=='H')lastKey=''}else state[i]=0;pump()};
- (im.decode?im.decode():new Promise((r,j)=>{im.onload=r;im.onerror=j})).then(()=>done(true),()=>done(false))}}
-function size(){const d=Math.min(devicePixelRatio||1,3);cw=cv.width=Math.round(innerWidth*d);ch=cv.height=Math.round(innerHeight*d);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';lastKey='';if(set)pickRest()}
-function blit(im,a){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=a;ctx.drawImage(im,R.x,R.y,R.w,R.h)}
-function blitHi(im){ctx.globalAlpha=1;if(R.one){ctx.imageSmoothingEnabled=false;ctx.drawImage(im,R.x,R.y)}else{ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,R.x,R.y,R.w,R.h)}}
+ (im.decode&&!(lowRes&&Math.abs(i-cur)>40)?im.decode():new Promise((r,j)=>{im.onload=r;im.onerror=j})).then(()=>done(true),()=>done(false))}}
+function size(){const d=Math.min(devicePixelRatio||1,3),nw=Math.round((cv.clientWidth||innerWidth)*d),nh=Math.round((cv.clientHeight||innerHeight)*d),q=lowRes?Math.min(d,2)/d:1,key=nw+'x'+nh+'/'+q;
+ if(key===sizeKey)return;sizeKey=key;cw=nw;ch=nh;Q=q;/* scrub canvas: phones draw it at most 2x (frames are ~1.2x at that size); the full-res canvas only paints the sharp rest frame */
+ cv.width=Math.round(nw*q);cv.height=Math.round(nh*q);ctx.setTransform(q,0,0,q,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=lowRes?'low':'high';
+ if(q<1){if(!hcv){hcv=document.createElement('canvas');hcv.id='filmhi';hcv.setAttribute('aria-hidden','true');cv.after(hcv)}hcv.width=nw;hcv.height=nh;hctx=hcv.getContext('2d',{alpha:false});hcv.style.visibility='hidden'}
+ else{hctx=ctx;if(hcv){hcv.width=hcv.height=1;hcv.style.visibility='hidden'}}
+ hcvOn=false;lastKey='';if(set)pickRest()}
+function blit(im,a){ctx.globalAlpha=a;ctx.drawImage(im,R.x,R.y,R.w,R.h)}
+function blitHi(im){const c=hctx;c.globalAlpha=1;if(R.one){c.imageSmoothingEnabled=false;c.drawImage(im,R.x,R.y)}else{c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,R.x,R.y,R.w,R.h)}if(hcv&&!hcvOn){hcvOn=true;hcv.style.visibility='visible'}}
 function render(f){/* advance toward f only through decoded frames */
- let i=Math.floor(f);if(!ready[i]){const from=shown<0?i:shown,st=i>from?-1:1;let k=i;while(k!==from&&!ready[k])k+=st;if(!ready[k]){let o=1;while(o<N&&!ready[i-o]&&!ready[i+o])o++;if(shown>=0||o>6)return;k=ready[i-o]?i-o:i+o}i=k;f=i}
+ let i=lowRes?Math.round(f):Math.floor(f);if(i>N-1)i=N-1;if(!ready[i]){const from=shown<0?i:shown,st=i>from?-1:1;let k=i;while(k!==from&&!ready[k])k+=st;if(!ready[k]){let o=1;while(o<N&&!ready[i-o]&&!ready[i+o])o++;if(shown>=0||o>6)return;k=ready[i-o]?i-o:i+o}i=k;f=i}
  if(atRest){i=Math.round(f);if(!ready[i])i=Math.floor(f);f=i;
   const e=hiGet(i);if(e&&e.ok){hiGet(i+1);hiGet(i-1);hiGet(i+2);hiGet(i-2)}
   if(e&&e.ok){const key='H'+i;if(key===lastKey)return;lastKey=key;blitHi(e.im);shown=i;if(poster&&!poster.classList.contains('gone'))poster.classList.add('gone');return}}
- const fr=f-i,j=Math.min(N-1,i+1),blend=fr>.02&&ready[j]&&j!==i;const key=i+':'+(blend?Math.round(fr*20):0);if(key===lastKey)return;lastKey=key;
- blit(imgs[i],1);if(blend)blit(imgs[j],fr);ctx.globalAlpha=1;shown=i;if(poster&&!poster.classList.contains('gone'))poster.classList.add('gone')}
-ctx=cv.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';let sk=pickSet();if(sk==='m'&&poster)poster.src='media/poster-m.jpg';size();initSet(sk);setTimeout(()=>hiGet(Math.round(cur)),400);
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const s=pickSet();size();if(SETS[s]!==set){const fr=cur/(N-1);initSet(s);cur=fr*(N-1)}},150)});
+ if(lowRes&&!bm[i])for(let o=1;o<=3;o++){const a=i+dir*o,b=i-dir*o;if(a>=0&&a<N&&bm[a]){i=a;break}if(b>=0&&b<N&&bm[b]){i=b;break}}
+ const fr=lowRes?0:f-i,j=Math.min(N-1,i+1),blend=fr>.02&&ready[j]&&j!==i;const key=i+':'+(blend?Math.round(fr*20):0);if(key===lastKey)return;lastKey=key;
+ if(hcvOn){hcvOn=false;hcv.style.visibility='hidden'}
+ blit(bm[i]||imgs[i],1);if(blend)blit(imgs[j],fr);ctx.globalAlpha=1;shown=i;if(poster&&!poster.classList.contains('gone'))poster.classList.add('gone')}
+ctx=cv.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';let sk=pickSet();lowRes=sk==='m';if(sk==='m'&&poster)poster.src='media/poster-m.jpg';size();initSet(sk);setTimeout(()=>hiGet(Math.round(cur)),400);
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const s=pickSet();lowRes=s==='m';size();if(SETS[s]!==set){const fr=cur/(N-1);initSet(s);cur=fr*(N-1)}},150)});
 addEventListener('touchstart',()=>{touch=true},{passive:true});addEventListener('wheel',()=>{touch=false},{passive:true});
 function frameAt(s){/* anchors are in source frames of a 451 frame timeline; return 0..1 */
  let f;if(s<=A[0][0])f=A[0][1];else{f=A[A.length-1][1];for(let i=1;i<A.length;i++){if(s<=A[i][0]){const [s0,f0]=A[i-1],[s1,f1]=A[i];f=f0+(f1-f0)*(s-s0)/(s1-s0);break}}}return f/450}
@@ -126,19 +133,25 @@ function portraitFrame(s){if(!pBeat||!pImg)return;
    if(t<T){o[j+3]=0}else if(t<T+G){const e=1-(t-T)/G;o[j]=255;o[j+1]=226+e*20|0;o[j+2]=190+e*50|0;o[j+3]=a*(0.35+.5*e)}
    else{o[j]=d[j];o[j+1]=d[j+1];o[j+2]=d[j+2];o[j+3]=a}}
   fctx.putImageData(bout,0,0)}
- const W=pdust.width=Math.round(pdust.clientWidth*Math.min(devicePixelRatio,2)),Hh=pdust.height=Math.round(pdust.clientHeight*Math.min(devicePixelRatio,2));
+ const W=Math.round(pdust.clientWidth*Math.min(devicePixelRatio,2)),Hh=Math.round(pdust.clientHeight*Math.min(devicePixelRatio,2));if(pdust.width!==W||pdust.height!==Hh){pdust.width=W;pdust.height=Hh}else dctx.clearRect(0,0,W,Hh);
  if(!full&&!none){const T=u*1.08-.04,ox=W*(.25/1.5),oy=Hh*(.10/1.2),iw=W/1.5,ih=Hh/1.2,sc=W/220;dctx.globalCompositeOperation='lighter';
   for(const p of pts){const k=(T-p.t)/.38;if(k<=0||k>=1)continue;const e=Math.pow(k,1.25),x=ox+(p.x+p.vx*e)*iw,y=oy+(p.y+p.vy*e)*ih,al=(1-k)*.9;
    dctx.fillStyle=p.w?`rgba(255,236,210,${al.toFixed(3)})`:`rgba(${p.c},${al.toFixed(3)})`;const z=p.s*sc*(p.w?1.3:1);dctx.fillRect(x,y,z,z)}}}
+/* phones: keep a small sliding window of pre-decoded ImageBitmaps around the playhead (the browser throws decoded <img> data away, which turns every draw into a main-thread decode) */
+const BM_B=4,BM_A=20,BM_KB=8,BM_KA=28;
+function bmPump(){if(!lowRes||!window.createImageBitmap)return;const p=Math.round(cur),k=set;
+ for(const i of bmSet){const d=(i-p)*dir;if(d<-BM_KB||d>BM_KA){bm[i].close();bm[i]=null;bmSet.delete(i)}}
+ for(let o=0;o<=BM_A&&bmInfl<2;o++)for(const i of o===0?[p]:o<=BM_B?[p+dir*o,p-dir*o]:[p+dir*o]){if(bmInfl>=2)break;if(i<0||i>=N||!ready[i]||bm[i]||bmBusy[i])continue;
+  bmBusy[i]=1;bmInfl++;fetch(imgs[i].src).then(r=>r.blob()).then(bl=>createImageBitmap(bl)).then(b=>{if(k!==set){b.close();return}bmInfl--;bmBusy[i]=0;const d=(i-Math.round(cur))*dir;if(d<-BM_KB||d>BM_KA){b.close();return}bm[i]=b;bmSet.add(i)},()=>{if(k===set){bmInfl--;bmBusy[i]=0}})}}
 /* loop */
-const cblk=document.getElementById('contact');const bar=document.getElementById('meterbar'),chap=document.getElementById('chap');let lastChap='';
-function loop(t){if(lenis)lenis.raf(t);
+const cblk=document.getElementById('contact');let cTop=1e9;const calcC=()=>{cTop=cblk?cblk.getBoundingClientRect().top+scrollY:1e9};calcC();addEventListener('load',calcC);if(document.fonts)document.fonts.ready.then(calcC);addEventListener('resize',()=>setTimeout(calcC,200));let lastBar='',lastTH='';const bar=document.getElementById('meterbar'),chap=document.getElementById('chap');let lastChap='';
+function loop(t){if(lenis)lenis.raf(t);if(track.style.height!==lastTH){lastTH=track.style.height;calcC()}
  if(!html.classList.contains('bc-open')){
  const s=Math.max(0,scrollY/U);
  const target=frameAt(s)*(N-1);if(target!==lastTarget){dir=target>lastTarget?1:-1;lastTarget=target}
- const k=reduce?1:(touch?.6:.3);cur+=(target-cur)*k;if(Math.abs(target-cur)<.02)cur=target;
+ const dtf=Math.min(4,Math.max(.25,(t-(prevT||t-16.7))/16.7));prevT=t;const kb=reduce?1:(touch?.6:.3),k=kb>=1?1:1-Math.pow(1-kb,dtf);cur+=(target-cur)*k;if(Math.abs(target-cur)<.02)cur=target;
  if(scrollY!==lastY||cur!==target){lastY=scrollY;restT=t}atRest=t-restT>140;if(atRest!==html.classList.contains('film-rest'))html.classList.toggle('film-rest',atRest);if(!atRest&&t-restT>40&&Math.abs(target-cur)<.6)hiGet(Math.round(target));
- render(Math.max(0,Math.min(N-1,cur)));{const he=(atRest||t-restT>40)&&hi.get(R.dir+'/'+Math.round(cur));hiWait=!!(he&&!he.ok);if(inflight<MAXQ)pump()}
+ render(Math.max(0,Math.min(N-1,cur)));bmPump();{const he=(atRest||t-restT>40)&&hi.get(R.dir+'/'+Math.round(cur));hiWait=!!(he&&!he.ok);if(inflight<MAXQ)pump()}
  let act=null;
  for(const b of beats){let o;if(s<b.a||s>b.b&&!b.hold)o=0;else{const i=Math.min(1,(s-b.a)/FADE),e=b.hold?1:Math.min(1,(b.b-s)/FADE);o=Math.max(0,Math.min(i,e))}
   if(b.a===0)o=s<=b.b?Math.min(1,(b.b-s)/FADE):0;
@@ -148,9 +161,9 @@ function loop(t){if(lenis)lenis.raf(t);
    b.el.classList.toggle('on',o>.05);countBeat(b,o)}}
  portraitFrame(s);
  if(!act)for(const f of flows)if(s>f.s+.6&&s<f.e-.3)act=f;
- if(!act&&cblk&&cblk.getBoundingClientRect().top<innerHeight*.6)act={chap:'08 / Contact'};
+ if(!act&&cblk&&cTop-scrollY<innerHeight*.6)act={chap:'08 / Contact'};
  if(act&&act.chap!==lastChap){lastChap=act.chap;chap.textContent=act.chap}
- bar.style.width=(Math.min(1,s/END)*100).toFixed(2)+'%';
+ {const bw=(Math.min(1,s/END)*100).toFixed(2)+'%';if(bw!==lastBar){lastBar=bw;bar.style.width=bw}}
  html.classList.toggle('bc-hide',s<1.0);
 }
  requestAnimationFrame(loop)}
