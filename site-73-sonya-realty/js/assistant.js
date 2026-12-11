@@ -8,6 +8,7 @@
   var OFFICE = { phone: "(972) 948-9200", tel: "+19729489200", email: "Sonya@SonyaRealty.com", addr: "1306 Wall St, Dallas, TX 75216", hours: "Monday to Friday, 9 AM to 6 PM" };
   var active = F.listings.filter(function (x) { return x.status !== "Sold"; });
   var lead = null, started = false;
+  var ICE = "Welcome to Sonya Realty. Are you looking to buy land or commercial property in North Texas, or thinking about selling a tract you own?";
 
   function node(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function say(parts, who) {
@@ -24,6 +25,7 @@
     list.forEach(function (c) { var b = node("button", "ai-c", c[0]); b.type = "button"; b.addEventListener("click", function () { say(c[0], "me"); c[1](); }); Q.appendChild(b); });
     log.scrollTop = log.scrollHeight;
   }
+  function icebreak() { chips(STARTERS); }
   function home() {
     chips([["Exclusive listings", listings], ["Sell my land", sell], ["Buy or invest", buy], ["Lease space", lease], ["Book a consultation", function () { startLead(); }], ["Office and hours", office]]);
   }
@@ -63,6 +65,9 @@
     offer(null, "");
   }
   function markets() { say("Sonya works across " + F.markets.join(", ") + ", from Dallas city lots north along the Tollway, Preston Road and US 75 into Grayson County."); offer(null, ""); }
+
+  var STARTERS = [["Buying land or commercial", function () { showList(active.filter(function (x) { return x.kind === "land" || x.kind === "commercial"; }), "Here is what Sonya currently offers in land and commercial property:", "Buying"); }],
+    ["Thinking of selling", function () { sell(); }], ["Ask about a listing", function () { listings(); }]];
 
   /* Lead capture */
   var STEPS = ["name", "contact", "interest", "note"];
@@ -155,14 +160,32 @@
     if (lead) leadInput(t); else answer(t);
   });
 
-  function open() {
+  function open(auto) {
+    if (auto === true) { auto = true; } else { auto = false; }
     P.hidden = false; L.setAttribute("aria-expanded", "true"); root.classList.add("on");
-    if (!started) { started = true; say("Welcome to Sonya Realty. I can share Sonya's exclusive listings, recent sales and office details, or arrange a private consultation. What brings you here today?"); home(); }
-    inp.focus();
+    hideTease();
+    if (!started) { started = true; say(ICE); icebreak(); }
+    if (!auto) inp.focus();
   }
-  function close() { P.hidden = true; L.setAttribute("aria-expanded", "false"); root.classList.remove("on"); L.focus(); }
+  function close() { P.hidden = true; L.setAttribute("aria-expanded", "false"); root.classList.remove("on"); remember(); L.focus(); }
   L.addEventListener("click", function () { P.hidden ? open() : close(); });
   X.addEventListener("click", close);
-  d.addEventListener("keydown", function (e) { if (e.key === "Escape" && !P.hidden) { var s = d.getElementById("side"); if (s && !s.hidden) return; close(); } });
+  d.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return; var s = d.getElementById("side"); if (s && !s.hidden) return;
+    if (!P.hidden) close(); else if (T && !T.hidden) { hideTease(); remember(); L.focus(); }
+  });
+
+  /* Icebreaker: on the home page the concierge opens on its own after a few seconds, once per session */
+  var T = d.getElementById("ai-tease"), TX = d.getElementById("ai-tx"), TQ = d.getElementById("ai-tq"), TC = d.getElementById("ai-tc");
+  function remember() { try { sessionStorage.setItem("sr-ai-closed", "1"); } catch (e) {} }
+  function hideTease() { if (T) T.hidden = true; }
+  if (TQ) TQ.textContent = ICE;
+  if (TC) STARTERS.forEach(function (c) { var b = node("button", "ai-c", c[0]); b.type = "button"; b.addEventListener("click", function () { open(true); started = true; say(c[0], "me"); c[1](); inp.focus(); }); TC.appendChild(b); });
+  if (TX) TX.addEventListener("click", function () { hideTease(); remember(); L.focus(); });
+  var dismissed = false; try { dismissed = sessionStorage.getItem("sr-ai-closed") === "1"; } catch (e) {}
+  if (d.body.classList.contains("pg-home") && !dismissed) setTimeout(function () {
+    var s = d.getElementById("side"); if ((s && !s.hidden) || !P.hidden) return;
+    if (w.matchMedia("(max-width: 640px)").matches) { if (T) T.hidden = false; } else open(true);
+  }, 4000);
   w.SR_AI = { open: open, close: close };
 })();

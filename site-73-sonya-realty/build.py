@@ -67,11 +67,12 @@ def topbar(pre, solid):
     return f'''<a class="skip" href="#main">Skip to content</a>
 <header class="bar{' bar-solid' if solid else ''}" id="bar">
 <div class="bar-in">
-<div class="bar-lft"><button class="bar-menu" type="button" aria-expanded="false" aria-controls="side" aria-label="Menu"><span class="bar-lines" aria-hidden="true"><i></i><i></i></span><span class="bar-mt">Menu</span></button>
-<nav class="bar-nav bar-l" aria-label="Primary"><ul>{li(l)}</ul></nav></div>
+<a class="bar-call" href="tel:{TEL}" aria-label="Call {PHONE}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.6 3.5h3l1.4 4.2-2 1.4a12 12 0 0 0 5.9 5.9l1.4-2 4.2 1.4v3a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
+<nav class="bar-nav bar-l" aria-label="Primary"><ul>{li(l)}</ul></nav>
 <a class="bar-mark" href="{pre}index.html" aria-label="Sonya Realty, home">{MARK}</a>
-<nav class="bar-nav bar-r" aria-label="Secondary"><ul>{li(r)}</ul></nav>
+<div class="bar-rt"><nav class="bar-nav bar-r" aria-label="Secondary"><ul>{li(r)}</ul></nav>
 <a class="bar-tel" href="tel:{TEL}"><span class="vh">Call </span>{PHONE}</a>
+<button class="bar-menu" type="button" aria-expanded="false" aria-controls="side" aria-label="Open menu"><span class="bar-lines" aria-hidden="true"><i></i><i></i></span></button></div>
 </div></header>
 <div class="side" id="side" hidden><div class="side-shade" data-close></div>
 <aside class="side-panel" aria-label="Menu"><button class="side-x" type="button" data-close aria-label="Close menu"><span aria-hidden="true"></span></button>
@@ -80,7 +81,8 @@ def topbar(pre, solid):
 
 def assistant(pre):
     return f'''<div class="ai" id="ai" data-pre="{pre}">
-<button class="ai-l" id="ai-l" type="button" aria-expanded="false" aria-controls="ai-p"><span class="ai-dot" aria-hidden="true"></span><span>Ask Sonya Realty</span></button>
+<div class="ai-tease" id="ai-tease" role="dialog" aria-labelledby="ai-tq" hidden><button class="ai-tx" id="ai-tx" type="button" aria-label="Dismiss"><span aria-hidden="true"></span></button><p class="micro">Sonya Realty concierge</p><p class="ai-tq" id="ai-tq"></p><div class="ai-tc" id="ai-tc"></div></div>
+<button class="ai-l" id="ai-l" type="button" aria-expanded="false" aria-controls="ai-p" aria-label="Open the Sonya Realty concierge"><span class="ai-halo" aria-hidden="true"></span><svg class="ai-em" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 3 45 24 24 45 3 24Z" fill="none" stroke="#c9a976" stroke-width="1"/><path d="M24 11 37 24 24 37 11 24Z" fill="none" stroke="#c9a976" stroke-width=".8" opacity=".7"/><path d="M24 3V45M3 24H45" stroke="#c9a976" stroke-width=".6" opacity=".55"/><path d="M24 17 27 24 24 31 21 24Z" fill="#c9a976"/></svg><span class="ai-lb" aria-hidden="true">Ask Sonya Realty</span></button>
 <section class="ai-p" id="ai-p" role="dialog" aria-modal="false" aria-labelledby="ai-h" hidden>
 <header class="ai-hd"><div><p class="micro">Sonya Realty assistant</p><h2 id="ai-h" class="ai-t">How may we help?</h2></div><button class="ai-x" id="ai-x" type="button" aria-label="Close assistant"><span aria-hidden="true"></span></button></header>
 <div class="ai-log" id="ai-log" role="log" tabindex="0" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></div>
@@ -138,9 +140,11 @@ def index():
 <script>(function(){{var v=document.getElementById("cinev"),m=matchMedia("(max-width: 760px), (max-aspect-ratio: 4/5)").matches,s=document.createElement("source");if(m)v.poster=v.getAttribute("data-pm");s.src=v.getAttribute(m?"data-m":"data-d");s.type="video/mp4";v.appendChild(s);v.muted=true;}})();</script>
 <div class="cine-veil"></div>
 <div class="cine-c">
+<div class="cine-tx" id="cinetx">
 <p class="micro micro-lt">Sonya Realty &middot; Dallas and North Texas</p>
 <h1 id="cine-h" class="cine-h">Sonya Rafie</h1>
 <p class="cine-s">Land, commercial and residential real estate, one piece of land at a time.</p>
+</div>
 <div class="cine-a"><a class="b b-lt" href="#properties">Explore properties</a><a class="b b-ghost" href="#consult">Private consultation</a></div>
 </div>
 <button class="cine-pp" type="button" id="cinepp" aria-pressed="false"><span class="pp-i" aria-hidden="true"></span><span class="pp-l">Pause</span></button>
@@ -171,9 +175,9 @@ def index():
 </div></section>
 
 <section class="meet" id="about" aria-labelledby="meet-h">
-<div class="meet-img"><img src="media/img/field.webp" alt="Open North Texas grassland at sunset" width="1280" height="720" loading="lazy">
-<div class="meet-veil" aria-hidden="true"></div><figure class="meet-por"><picture><source srcset="media/img/sonya-rafie.webp" type="image/webp"><img src="media/img/sonya-rafie.jpg" alt="Portrait of Sonya Rafie" width="300" height="300" loading="lazy"></picture><figcaption><span class="meet-pn">Sonya Rafie</span><span class="micro">Founder and Broker, Sonya Realty</span></figcaption></figure></div>
+<div class="meet-img"><picture><source srcset="media/img/sonya-editorial.webp" type="image/webp"><img src="media/img/sonya-editorial.jpg" alt="Sonya Rafie, founder and broker of Sonya Realty" width="864" height="1152" loading="lazy"></picture></div>
 <div class="meet-t"><p class="micro">Meet the broker</p><h2 id="meet-h" class="h-xl">Sonya Rafie</h2>
+<p class="meet-role">Founder and Broker, Sonya Realty</p>
 <p class="meet-lede">Her journey began with her father, Mostafa Rafie.</p>
 <p>After the family came to America following the political instability in Iran, Sonya grew up watching her father invest in property and turn raw land into thriving opportunities. It sparked her passion for real estate and taught her the value of vision, hard work and integrity.</p>
 <p>Today Sonya Realty, which she founded in Dallas, carries those principles into every transaction: residential homes, investment land, and commercial property including industrial, retail and mixed use. She is a proud mother of three and passes the same values to the next generation.</p>

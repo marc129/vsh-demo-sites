@@ -16,11 +16,12 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar bar-solid" id="bar">
 <div class="bar-in">
-<div class="bar-lft"><button class="bar-menu" type="button" aria-expanded="false" aria-controls="side" aria-label="Menu"><span class="bar-lines" aria-hidden="true"><i></i><i></i></span><span class="bar-mt">Menu</span></button>
-<nav class="bar-nav bar-l" aria-label="Primary"><ul><li><a href="../index.html#properties">Properties</a></li><li><a href="../index.html#markets">Markets</a></li></ul></nav></div>
+<a class="bar-call" href="tel:+19729489200" aria-label="Call (972) 948-9200"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.6 3.5h3l1.4 4.2-2 1.4a12 12 0 0 0 5.9 5.9l1.4-2 4.2 1.4v3a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></a>
+<nav class="bar-nav bar-l" aria-label="Primary"><ul><li><a href="../index.html#properties">Properties</a></li><li><a href="../index.html#markets">Markets</a></li></ul></nav>
 <a class="bar-mark" href="../index.html" aria-label="Sonya Realty, home"><span class="mark"><span class="mark-n">Sonya Rafie</span><span class="mark-s">Sonya Realty</span></span></a>
-<nav class="bar-nav bar-r" aria-label="Secondary"><ul><li><a href="../index.html#about">About</a></li><li><a href="../index.html#consult">Contact</a></li></ul></nav>
+<div class="bar-rt"><nav class="bar-nav bar-r" aria-label="Secondary"><ul><li><a href="../index.html#about">About</a></li><li><a href="../index.html#consult">Contact</a></li></ul></nav>
 <a class="bar-tel" href="tel:+19729489200"><span class="vh">Call </span>(972) 948-9200</a>
+<button class="bar-menu" type="button" aria-expanded="false" aria-controls="side" aria-label="Open menu"><span class="bar-lines" aria-hidden="true"><i></i><i></i></span></button></div>
 </div></header>
 <div class="side" id="side" hidden><div class="side-shade" data-close></div>
 <aside class="side-panel" aria-label="Menu"><button class="side-x" type="button" data-close aria-label="Close menu"><span aria-hidden="true"></span></button>
@@ -66,7 +67,8 @@
 <p class="foot-pw"><a href="https://studio.vshmedia.com">Powered by VSH Media Studio.</a></p>
 </div></footer>
 <div class="ai" id="ai" data-pre="../">
-<button class="ai-l" id="ai-l" type="button" aria-expanded="false" aria-controls="ai-p"><span class="ai-dot" aria-hidden="true"></span><span>Ask Sonya Realty</span></button>
+<div class="ai-tease" id="ai-tease" role="dialog" aria-labelledby="ai-tq" hidden><button class="ai-tx" id="ai-tx" type="button" aria-label="Dismiss"><span aria-hidden="true"></span></button><p class="micro">Sonya Realty concierge</p><p class="ai-tq" id="ai-tq"></p><div class="ai-tc" id="ai-tc"></div></div>
+<button class="ai-l" id="ai-l" type="button" aria-expanded="false" aria-controls="ai-p" aria-label="Open the Sonya Realty concierge"><span class="ai-halo" aria-hidden="true"></span><svg class="ai-em" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 3 45 24 24 45 3 24Z" fill="none" stroke="#c9a976" stroke-width="1"/><path d="M24 11 37 24 24 37 11 24Z" fill="none" stroke="#c9a976" stroke-width=".8" opacity=".7"/><path d="M24 3V45M3 24H45" stroke="#c9a976" stroke-width=".6" opacity=".55"/><path d="M24 17 27 24 24 31 21 24Z" fill="#c9a976"/></svg><span class="ai-lb" aria-hidden="true">Ask Sonya Realty</span></button>
 <section class="ai-p" id="ai-p" role="dialog" aria-modal="false" aria-labelledby="ai-h" hidden>
 <header class="ai-hd"><div><p class="micro">Sonya Realty assistant</p><h2 id="ai-h" class="ai-t">How may we help?</h2></div><button class="ai-x" id="ai-x" type="button" aria-label="Close assistant"><span aria-hidden="true"></span></button></header>
 <div class="ai-log" id="ai-log" role="log" tabindex="0" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></div>

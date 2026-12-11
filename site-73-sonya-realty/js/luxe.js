@@ -14,6 +14,9 @@
     v.addEventListener("play", function () { mark(false); });
     v.addEventListener("pause", function () { mark(true); });
     if (reduce) { held = true; v.removeAttribute("autoplay"); v.pause(); mark(true); } else go();
+    /* From 21s the film shows the INVESTMENT lettering and then the Sonya Realty monument sign: step the title aside until the loop restarts */
+    var tx = d.getElementById("cinetx");
+    if (tx) v.addEventListener("timeupdate", function () { var t = v.currentTime, dur = v.duration || 30, on = t > 21 && t < dur - 0.05; tx.classList.toggle("off", on); v.parentNode.classList.toggle("sign", on); });
     if (pp) pp.addEventListener("click", function () { if (v.paused) { held = false; go(); } else { held = true; v.pause(); } });
     if ("IntersectionObserver" in w) new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { if (!held) go(); } else if (!v.paused) v.pause(); });
