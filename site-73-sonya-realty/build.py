@@ -244,7 +244,7 @@ def index():
 def detail(p):
     pre = "../"
     tract = not p["addr"][0].isdigit()
-    q = f'{p["city"]}, TX {p["zip"]}' if tract else f'{p["addr"]}, {p["city"]}, TX {p["zip"]}'
+    q = f'{p["city"]}, Texas' if tract else f'{p["addr"]}, {p["city"]}, TX {p["zip"]}'
     mapnote = "This tract has no single street address, so the map shows the town. Ask Sonya for the exact location." if tract else "Map location from the listing address."
     h1 = f'{p["road"]}, {p["city"]}' if p["size"] and p["title"].startswith(p["size"]) else p["title"]
     facts = [("Size", f'{p["size"]} {p["unit"]}' if p["size"] else "Ask Sonya"), ("Road", p["road"]), ("Town", f'{p["city"]}, TX {p["zip"]}'), ("County", COUNTY.get(p["city"], "")),
