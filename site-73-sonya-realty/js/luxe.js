@@ -40,6 +40,7 @@
     btn.addEventListener("click", open);
     side.querySelectorAll("[data-close]").forEach(function (x) { x.addEventListener("click", close); });
     side.querySelectorAll(".side-list a").forEach(function (a) { a.addEventListener("click", function () { last = null; close(); }); });
+    side.addEventListener("click", function (e) { if (e.target === side) close(); });
     d.addEventListener("keydown", function (e) {
       if (side.hidden) return;
       if (e.key === "Escape") close();
@@ -48,7 +49,6 @@
         if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
       }
     });
-    w.addEventListener("resize", function () { if (!side.hidden && w.innerWidth > 1023) close(); });
   }
 
   /* Portfolio: exclusive listings or recent sales, filter by type */
@@ -67,6 +67,10 @@
       A.querySelectorAll(".pc").forEach(function (c) { c.hidden = !(f === "all" || c.dataset.k === f); });
     });
   });
+
+  /* Recent sales deep link */
+  var goSold = function () { if (location.hash === "#sales") { var b = d.querySelector('.seg-b[data-v="sold"]'); if (b) b.click(); } };
+  goSold(); w.addEventListener("hashchange", goSold);
 
   /* Reveal */
   var rv = d.querySelectorAll(".intro-in, .props-top, .pc, .num, .meet-t, .mkts-top, .mk, .praise-in, .co-l, .xf, .es-dl, .es-side");

@@ -16,15 +16,15 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar bar-solid" id="bar">
 <div class="bar-in">
-<button class="bar-menu" type="button" aria-expanded="false" aria-controls="side" aria-label="Menu"><span class="bar-lines" aria-hidden="true"><i></i><i></i></span><span class="bar-mt">Menu</span></button>
-<nav class="bar-nav bar-l" aria-label="Primary"><ul><li><a href="../index.html#properties">Properties</a></li><li><a href="../index.html#markets">Markets</a></li></ul></nav>
+<div class="bar-lft"><button class="bar-menu" type="button" aria-expanded="false" aria-controls="side" aria-label="Menu"><span class="bar-lines" aria-hidden="true"><i></i><i></i></span><span class="bar-mt">Menu</span></button>
+<nav class="bar-nav bar-l" aria-label="Primary"><ul><li><a href="../index.html#properties">Properties</a></li><li><a href="../index.html#markets">Markets</a></li></ul></nav></div>
 <a class="bar-mark" href="../index.html" aria-label="Sonya Realty, home"><span class="mark"><span class="mark-n">Sonya Rafie</span><span class="mark-s">Sonya Realty</span></span></a>
 <nav class="bar-nav bar-r" aria-label="Secondary"><ul><li><a href="../index.html#about">About</a></li><li><a href="../index.html#consult">Contact</a></li></ul></nav>
 <a class="bar-tel" href="tel:+19729489200"><span class="vh">Call </span>(972) 948-9200</a>
 </div></header>
 <div class="side" id="side" hidden><div class="side-shade" data-close></div>
 <aside class="side-panel" aria-label="Menu"><button class="side-x" type="button" data-close aria-label="Close menu"><span aria-hidden="true"></span></button>
-<p class="micro">Sonya Realty</p><ul class="side-list"><li><a href="../index.html#properties">Properties</a></li><li><a href="../index.html#markets">Markets</a></li><li><a href="../index.html#about">About</a></li><li><a href="../index.html#consult">Contact</a></li></ul>
+<p class="micro">Sonya Realty</p><ul class="side-list"><li><a href="../index.html#properties">Properties</a></li><li><a href="../index.html#sales">Recent Sales</a></li><li><a href="../index.html#markets">Markets</a></li><li><a href="../index.html#about">Meet Sonya</a></li><li><a href="../index.html#praise">Client Praise</a></li><li><a href="../index.html#consult">Private Consultation</a></li></ul>
 <div class="side-foot"><p class="micro">Office</p><p>1306 Wall St, Dallas, TX 75216<br>Monday to Friday, 9 AM to 6 PM</p><p><a href="tel:+19729489200">(972) 948-9200</a><br><a href="mailto:Sonya@SonyaRealty.com">Sonya@SonyaRealty.com</a></p></div></aside></div>
 <main id="main">
 <section class="es-hero"><img src="../media/plat/zang.webp" alt="Map plate of Dallas, Texas" width="1600" height="1000"><div class="es-veil"></div>
@@ -62,8 +62,19 @@
 <div><p class="micro">Broker</p><p>Sonya Rafie, Sonya Realty, LLC</p><p>Texas license 0330549</p></div>
 <div><p class="micro">Navigate</p><p><a href="../index.html#properties">Properties</a></p><p><a href="../index.html#markets">Markets</a></p><p><a href="../index.html#about">About</a></p></div>
 </div>
-<p class="foot-legal">Equal Housing Opportunity. Texas law requires brokers to provide the Information About Brokerage Services notice and the Consumer Protection Notice; copies are available from the office. Listing and sale details come from public sources (sonyarealty.com, RealtyHop, HAR.com) and are deemed reliable but not guaranteed. Map plates use data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors<span class="vh"> (opens in a new tab)</span></a>. Film and photography are for atmosphere and do not show a specific property.</p>
+<p class="foot-legal">Equal Housing Opportunity. Texas law requires brokers to provide the Information About Brokerage Services notice and the Consumer Protection Notice; copies are available from the office. Listing and sale details come from public sources (RealtyHop, HAR.com) and are deemed reliable but not guaranteed. Map plates use data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors<span class="vh"> (opens in a new tab)</span></a>. Film and photography are for atmosphere and do not show a specific property.</p>
 <p class="foot-pw"><a href="https://studio.vshmedia.com">Powered by VSH Media Studio.</a></p>
 </div></footer>
+<div class="ai" id="ai" data-pre="../">
+<button class="ai-l" id="ai-l" type="button" aria-expanded="false" aria-controls="ai-p"><span class="ai-dot" aria-hidden="true"></span><span>Ask Sonya Realty</span></button>
+<section class="ai-p" id="ai-p" role="dialog" aria-modal="false" aria-labelledby="ai-h" hidden>
+<header class="ai-hd"><div><p class="micro">Sonya Realty assistant</p><h2 id="ai-h" class="ai-t">How may we help?</h2></div><button class="ai-x" id="ai-x" type="button" aria-label="Close assistant"><span aria-hidden="true"></span></button></header>
+<div class="ai-log" id="ai-log" role="log" tabindex="0" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></div>
+<div class="ai-q" id="ai-q"></div>
+<form class="ai-f" id="ai-f" autocomplete="on"><label class="vh" for="ai-in">Your message</label><input id="ai-in" name="q" type="text" placeholder="Ask about a property, selling land, or a consultation"><button type="submit" class="ai-s">Send</button></form>
+<p class="ai-n">Answers come only from Sonya Realty's published listings and office details. For anything else, Sonya will reply personally.</p>
+</section></div>
 <script src="../js/luxe.js" defer></script>
+<script src="../js/sr-facts.js" defer></script>
+<script src="../js/assistant.js" defer></script>
 </body></html>
