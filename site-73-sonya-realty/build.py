@@ -141,7 +141,7 @@ def index():
 {topbar("", False)}
 <main id="main">
 <section class="cine" aria-labelledby="cine-h">
-<video class="cine-v" id="cinev" autoplay muted loop playsinline preload="auto" poster="media/hero-poster.jpg" aria-hidden="true" tabindex="-1" data-d="media/hero-1080.mp4" data-m="media/hero-mobile.mp4" data-pm="media/hero-poster-m.jpg"></video>
+<video class="cine-v" id="cinev" autoplay muted loop playsinline preload="auto" poster="media/hero-poster.jpg" aria-hidden="true" tabindex="-1" data-pd="media/hero-poster.jpg" data-d="media/hero-1080.mp4" data-m="media/hero-mobile.mp4" data-pm="media/hero-poster-m.jpg"></video>
 <script>(function(){{var v=document.getElementById("cinev"),m=matchMedia("(max-width: 760px), (max-aspect-ratio: 4/5)").matches,s=document.createElement("source");if(m)v.poster=v.getAttribute("data-pm");s.src=v.getAttribute(m?"data-m":"data-d");s.type="video/mp4";v.appendChild(s);v.muted=true;}})();</script>
 <div class="cine-veil"></div>
 <div class="cine-c">

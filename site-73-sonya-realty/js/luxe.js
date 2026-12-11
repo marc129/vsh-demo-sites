@@ -17,6 +17,15 @@
     /* From 21s the film shows the INVESTMENT lettering and then the Sonya Realty monument sign: step the title aside until the loop restarts */
     var tx = d.getElementById("cinetx");
     if (tx) v.addEventListener("timeupdate", function () { var t = v.currentTime, dur = v.duration || 30, on = t > 21 && t < dur - 0.05; tx.classList.toggle("off", on); v.parentNode.classList.toggle("sign", on); });
+    /* Pick the right cut again if the frame was sized late (for example inside an embedding iframe) or the window is resized */
+    var mq = "(max-width: 760px), (max-aspect-ratio: 4/5)", rz = null;
+    var fit = function () {
+      var want = v.getAttribute(w.matchMedia(mq).matches ? "data-m" : "data-d"), s = v.querySelector("source");
+      if (!want || !s || s.getAttribute("src") === want) return;
+      s.setAttribute("src", want); v.poster = v.getAttribute(w.matchMedia(mq).matches ? "data-pm" : "data-pd") || v.poster; v.load(); if (!held) go();
+    };
+    w.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(fit, 250); });
+    w.addEventListener("load", fit);
     if (pp) pp.addEventListener("click", function () { if (v.paused) { held = false; go(); } else { held = true; v.pause(); } });
     if ("IntersectionObserver" in w) new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { if (!held) go(); } else if (!v.paused) v.pause(); });
