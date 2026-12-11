@@ -22,6 +22,7 @@
   function chips(list) {
     Q.innerHTML = "";
     list.forEach(function (c) { var b = node("button", "ai-c", c[0]); b.type = "button"; b.addEventListener("click", function () { say(c[0], "me"); c[1](); }); Q.appendChild(b); });
+    log.scrollTop = log.scrollHeight;
   }
   function home() {
     chips([["Exclusive listings", listings], ["Sell my land", sell], ["Buy or invest", buy], ["Lease space", lease], ["Book a consultation", function () { startLead(); }], ["Office and hours", office]]);

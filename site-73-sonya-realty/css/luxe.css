@@ -283,7 +283,8 @@ a.pc-a:hover .pc-n{text-decoration:underline}
 .ai-bot{background:#1d1b18;border-left:1px solid var(--gold);align-self:flex-start}
 .ai-me{background:var(--al);color:var(--ob);align-self:flex-end}
 .ai-m a{color:#e2cfa6;text-underline-offset:3px}
-.ai-q{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:0 22px 14px}
+.ai-q{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px 14px;border-top:1px solid var(--hd)}
+.ai-q:empty{display:none}
 .ai-c{background:none;color:var(--al);border:1px solid rgba(201,169,118,.6);border-radius:0;padding:9px 12px;min-height:36px;font:500 12px/1.2 var(--sans);letter-spacing:.04em;cursor:pointer}
 .ai-c:hover,.ai-c:focus-visible{background:var(--gold);color:var(--ob)}
 .ai-f{display:flex;border-top:1px solid var(--hd)}
