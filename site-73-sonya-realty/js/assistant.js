@@ -130,7 +130,7 @@
   }
   function leadInput(t) {
     var k = STEPS[lead.step];
-    if (k === "name") { if (t.length < 2) return say("Please share your name so Sonya knows who to reply to."); lead.name = t; lead.step++; return ask(); }
+    if (k === "name") { if (t.length < 2) return say("Please tell me your name so Sonya knows who to reply to."); lead.name = t; lead.step++; return ask(); }
     if (k === "contact") {
       var mail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t), ph = (t.replace(/\D/g, "").length >= 10);
       if (!mail && !ph) return say("That does not look like an email or a 10 digit phone number. Could you check it?");

@@ -121,11 +121,11 @@ def sold_card(s):
 <span class="pc-img"><img src="media/plat/{plat}-sm.webp" alt="Map plate of {E(c)}, Texas" width="800" height="500" loading="lazy"><span class="pc-st">Sold</span></span>
 <span class="pc-b"><span class="pc-p">{E(pr)}</span><span class="pc-n">{E(a)}</span><span class="pc-c">{E(c)}, Texas</span><span class="pc-s"><span>{E(rep)}</span></span></span></div></li>'''
 
-TESTIMONIALS = [("Sonya Realty exceeded our expectations with their expertise and service. An outstanding partner in real estate!", "Client of Sonya Realty", "Shared on the Sonya Realty site"),
+TESTIMONIALS = [("Sonya Realty exceeded our expectations with their expertise and service. An outstanding partner in real estate!", "Client of Sonya Realty", ""),
                 (QUOTE[0], QUOTE[1], "Client of Sonya Realty"),
-                ("She turned a complex process into a smooth experience. Her dedication and knowledge made all the difference.", "Client of Sonya Realty", "Shared on the Sonya Realty site")]
+                ("She turned a complex process into a smooth experience. Her dedication and knowledge made all the difference.", "Client of Sonya Realty", "")]
 def index():
-    praise_slides = "".join(f'''<figure class="praise-s" role="group" aria-roledescription="slide" aria-label="Testimonial {i + 1} of {len(TESTIMONIALS)}"><span class="praise-m" aria-hidden="true">&ldquo;</span><blockquote><p>{E(q)}</p></blockquote><figcaption><span class="praise-rule" aria-hidden="true"></span><span class="praise-who">{E(who)}</span><span class="praise-rel">{E(rel)}</span></figcaption></figure>''' for i, (q, who, rel) in enumerate(TESTIMONIALS))
+    praise_slides = "".join(f'''<figure class="praise-s" role="group" aria-roledescription="slide" aria-label="Testimonial {i + 1} of {len(TESTIMONIALS)}"><span class="praise-m" aria-hidden="true">&ldquo;</span><blockquote><p>{E(q)}</p></blockquote><figcaption><span class="praise-rule" aria-hidden="true"></span><span class="praise-who">{E(who)}</span>{f'<span class="praise-rel">{E(rel)}</span>' if rel else ''}</figcaption></figure>''' for i, (q, who, rel) in enumerate(TESTIMONIALS))
     n = len(TESTIMONIALS)
     prog = '<i></i>' * n
     praise_ctl = f'<span class="praise-c" aria-hidden="true"><span id="praise-i">01</span> / {n:02d}</span>'
