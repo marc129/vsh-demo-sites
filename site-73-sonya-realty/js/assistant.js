@@ -273,7 +273,7 @@
     if (e.relatedTarget || e.clientY > 4 || !fine.matches) return;
     fireExit("exit");
   });
-  /* Phones have no cursor: after reading past 25% of the page, one clear scroll up of at least half the screen height
+  /* Phones have no cursor: after reading past 25% of the page, one clear scroll up of at least one full screen height
      (tiny bounce and jitter ignored) shows the invitation once per visit */
   var lastY = w.scrollY, deepest = 0, upDist = 0, turnY = w.scrollY;
   w.addEventListener("scroll", function () {
@@ -284,7 +284,7 @@
     else if (y < lastY) { upDist = turnY - y; }
     lastY = y;
     if (fine.matches || w.matchMedia("(max-width: 1024px)").matches === false) return;
-    if (deepest >= 0.25 && upDist >= Math.round(w.innerHeight * 0.5) && exitOk()) { upDist = 0; fireExit("exit-mobile"); }
+    if (deepest >= 0.25 && upDist >= Math.round(w.innerHeight) && exitOk()) { upDist = 0; fireExit("exit-mobile"); }
   }, { passive: true });
   w.SR_AI = { open: open, close: close, engulf: engulf, stallMs: STALL, api: API };
 })();
