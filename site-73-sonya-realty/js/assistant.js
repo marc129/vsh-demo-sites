@@ -8,7 +8,7 @@
   var OFFICE = { phone: "(972) 948-9200", tel: "+19729489200", email: "Sonya@SonyaRealty.com", addr: "1306 Wall St, Dallas, TX 75216", hours: "Monday to Friday, 9 AM to 6 PM" };
   var active = F.listings.filter(function (x) { return x.status !== "Sold"; });
   var lead = null, started = false;
-  var ICE = "Welcome to Sonya Realty. Are you looking to buy land or commercial property in North Texas, or thinking about selling a tract you own?";
+  var ICE = "Hi, welcome to Sonya Realty! Are you looking to buy, or thinking of selling?";
 
   function node(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function say(parts, who) {
@@ -58,7 +58,7 @@
   function commercial() { showList(active.filter(function (x) { return x.kind === "commercial"; }), "Commercial property on North Zang Boulevard in Dallas:", "Buying"); }
   function sell() {
     var s = F.sold.slice(0, 3).map(function (x) { return x.name + ", " + x.city + " (" + x.price + ")"; }).join("; ");
-    say("Sonya represents sellers of land, commercial and residential property across Dallas and North Texas, with 40 years in real estate and over $50M in total sales. Recent closings include " + s + ". Shall I arrange a private consultation about your property?");
+    say("Happy to help with a sale. Sonya has 40 years in real estate and over $50M in sales. Want a quick consultation?");
     chips([["Yes, request a consultation", function () { startLead(null, "Selling"); }], ["Recent sales", sold], ["Something else", function () { say("Of course. What else would you like to know?"); home(); }]]);
   }
   function sold() {
@@ -68,14 +68,14 @@
     say(parts); offer(null, "Selling");
   }
   function about() {
-    say("Sonya Rafie is the founder and broker of Sonya Realty, LLC in Dallas (Texas license 0330549). She has 40 years in real estate and over $50M in total sales across land, commercial and residential property. Her approach, learned from her father Mostafa Rafie: build your future, one piece of land at a time.");
+    say("Sonya Rafie is the broker behind Sonya Realty, with 40 years in real estate and over $50M in sales. Want me to set up a chat with her?");
     offer(null, "");
   }
   function office() {
     say(["Sonya Realty, " + OFFICE.addr + ".", { br: 1 }, OFFICE.hours + ".", { br: 1 }, { t: OFFICE.phone, h: "tel:" + OFFICE.tel }, " or ", { t: OFFICE.email, h: "mailto:" + OFFICE.email }]);
     offer(null, "");
   }
-  function markets() { say("Sonya works across " + F.markets.join(", ") + ", from Dallas city lots north along the Tollway, Preston Road and US 75 into Grayson County."); offer(null, ""); }
+  function markets() { say("Sonya works across " + F.markets.join(", ") + ". Which area are you looking at?"); offer(null, ""); }
 
   var STARTERS = [["Buying land or commercial", function () { ask_ai("I am interested in buying land or commercial property in North Texas."); }],
     ["Thinking of selling", function () { ask_ai("I am thinking of selling a tract of land I own."); }], ["Ask about a listing", function () { ask_ai("Which properties do you have listed right now?"); }]];
@@ -163,8 +163,8 @@
     if (/(where|market|area|cities|city|county|north texas)/.test(q)) return markets();
     if (/(hour|open|address|office|phone|email|located|number)/.test(q)) return office();
     if (/(who|sonya|experience|years|about|license|broker|background)/.test(q)) return about();
-    if (/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(q)) { say("Hello. I can share Sonya's listings, recent sales and office details, or arrange a private consultation."); return home(); }
-    say("I only answer from Sonya Realty's published details, so let me pass your question to Sonya personally. May I have your name?");
+    if (/^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(q)) { say("Hi there! What can I help you with today?"); return home(); }
+    say("Good question, Sonya can answer that personally. May I have your name?");
     lead = { step: 0, prop: null, interest: "", note: t }; chips([["Cancel", cancel]]);
   }
   /* Live concierge: Cloudflare Workers AI grounded on Sonya Realty's verified facts; the scripted answers above are only a fallback */
@@ -228,7 +228,7 @@
   function engulf() {
     root.classList.add("engulf"); P.setAttribute("aria-modal", "true"); lock(); if (EN) EN.hidden = false;
     open(true);
-    if (started) { say("Before you go, may I help you find the right property, or pass a quick note to Sonya?"); chips(STARTERS); }
+    if (started) { say("Before you go, can I help you find the right property?"); chips(STARTERS); }
     var b = d.getElementById("ai-back"); if (b) b.focus();
   }
   L.addEventListener("click", function () { P.hidden ? open() : close(); });
@@ -243,7 +243,7 @@
     if (!P.hidden) close(); else if (T && !T.hidden) { hideTease(); remember(); L.focus(); }
   });
 
-  /* Natural invitation: opens once per session after 30% of the page is read or after a two minute pause */
+  /* Natural invitation: opens once per session after 80% of the page is read or after a two minute pause */
   var T = d.getElementById("ai-tease"), TX = d.getElementById("ai-tx"), TQ = d.getElementById("ai-tq"), TC = d.getElementById("ai-tc");
   function ss(k, v) { try { if (v) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } }
   function remember() { ss("sr-ai-closed", "1"); }
@@ -255,35 +255,36 @@
   var drawerOpen = function () { var s = d.getElementById("side"); return s && !s.hidden; };
   var invited = false, STALL = 120000, stallT = null;
   function invite(why) {
-    if (invited || ss("sr-ai-seen") || ss("sr-ai-closed") || !P.hidden) return;
+    if (invited || ss("sr-ai-seen") || ss("sr-ai-closed") || ss("sr-ai-exit") || exitFired || !P.hidden) return;
     if (drawerOpen()) return;
     invited = true; w.removeEventListener("scroll", onScroll); clearTimeout(stallT); w.SR_AI_TRIGGER = why;
     if (w.matchMedia("(max-width: 640px)").matches) { if (T) { T.hidden = false; seen(); } } else open(true);
   }
-  function onScroll() { var max = d.documentElement.scrollHeight - w.innerHeight; if (max > 0 && w.scrollY / max >= 0.3) invite("scroll"); }
+  function onScroll() { var max = d.documentElement.scrollHeight - w.innerHeight; if (max > 0 && w.scrollY / max >= 0.8) invite("scroll"); }
   w.addEventListener("scroll", onScroll, { passive: true });
   stallT = setTimeout(function () { invite("stall"); }, STALL);
 
   /* Exit intent: one last, full screen invitation, once per visit */
-  var t0 = Date.now();
-  function exitOk() { return !(ss("sr-ai-exit") || ss("sr-lead") || drawerOpen() || root.classList.contains("engulf") || !P.hidden || Date.now() - t0 < 5000); }
-  function fireExit(why) { if (!exitOk()) return; ss("sr-ai-exit", "1"); w.SR_AI_TRIGGER = why; try { if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); } catch (e) {} engulf(); }
+  var t0 = Date.now(), exitFired = false;
+  function exitOk() { return !(exitFired || ss("sr-ai-exit") || ss("sr-lead") || drawerOpen() || root.classList.contains("engulf") || !P.hidden || Date.now() - t0 < 5000); }
+  function fireExit(why) { if (!exitOk()) return; exitFired = true; ss("sr-ai-exit", "1"); hideTease(); w.SR_AI_TRIGGER = why; try { if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); } catch (e) {} engulf(); }
   var fine = w.matchMedia("(hover: hover) and (pointer: fine)");
   d.addEventListener("mouseout", function (e) {
     if (e.relatedTarget || e.clientY > 4 || !fine.matches) return;
     fireExit("exit");
   });
-  /* Phones have no cursor: a quick flick upward toward the address bar, after the visitor has read past 35% of the page */
-  var lastY = w.scrollY, lastT = Date.now(), deepest = 0, upDist = 0, upT = 0;
+  /* Phones have no cursor: after reading past 25% of the page, one clear scroll up of 140px or more
+     (tiny bounce and jitter ignored) shows the invitation once per visit */
+  var lastY = w.scrollY, deepest = 0, upDist = 0, turnY = w.scrollY;
   w.addEventListener("scroll", function () {
-    var y = w.scrollY, now = Date.now(), max = d.documentElement.scrollHeight - w.innerHeight;
-    if (lockY !== null || max <= 0) { lastY = y; lastT = now; return; }
+    var y = w.scrollY, max = d.documentElement.scrollHeight - w.innerHeight;
+    if (lockY !== null || max <= 0) { lastY = y; turnY = y; return; }
     deepest = Math.max(deepest, y / max);
-    if (y < lastY) { if (now - upT > 450) upDist = 0; upDist += lastY - y; upT = now; } else { upDist = 0; }
-    var dt = Math.max(1, now - lastT), v = (lastY - y) / dt;
-    lastY = y; lastT = now;
-    if (fine.matches || deepest < 0.35 || w.matchMedia("(max-width: 1024px)").matches === false) return;
-    if (upDist >= Math.max(360, w.innerHeight * 0.55) && v > 0.9 && y > 80) { upDist = 0; fireExit("exit-mobile"); }
+    if (y > lastY + 2) { upDist = 0; turnY = y; }
+    else if (y < lastY) { upDist = turnY - y; }
+    lastY = y;
+    if (fine.matches || w.matchMedia("(max-width: 1024px)").matches === false) return;
+    if (deepest >= 0.25 && upDist >= 140 && exitOk()) { upDist = 0; fireExit("exit-mobile"); }
   }, { passive: true });
   w.SR_AI = { open: open, close: close, engulf: engulf, stallMs: STALL, api: API };
 })();
