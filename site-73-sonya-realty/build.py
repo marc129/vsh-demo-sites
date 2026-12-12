@@ -127,7 +127,8 @@ TESTIMONIALS = [("Sonya Realty exceeded our expectations with their expertise an
 def index():
     praise_slides = "".join(f'''<figure class="praise-s" role="group" aria-roledescription="slide" aria-label="Testimonial {i + 1} of {len(TESTIMONIALS)}"><span class="praise-m" aria-hidden="true">&ldquo;</span><blockquote><p>{E(q)}</p></blockquote><figcaption><span class="praise-rule" aria-hidden="true"></span><span class="praise-who">{E(who)}</span><span class="praise-rel">{E(rel)}</span></figcaption></figure>''' for i, (q, who, rel) in enumerate(TESTIMONIALS))
     n = len(TESTIMONIALS)
-    praise_ctl = (f'<div class="praise-nav"><button type="button" class="praise-b" data-d="-1" aria-label="Previous testimonial"><span aria-hidden="true">&larr;</span></button><span class="praise-c"><span id="praise-i">01</span> / {n:02d}</span><button type="button" class="praise-b" data-d="1" aria-label="Next testimonial"><span aria-hidden="true">&rarr;</span></button></div>' if n > 1 else "")
+    prog = '<i></i>' * n
+    praise_ctl = f'<span class="praise-c" aria-hidden="true"><span id="praise-i">01</span> / {n:02d}</span>'
     active = "\n".join(card(p) for p in L if p["kind"] != "sold")
     sold = card([p for p in L if p["kind"] == "sold"][0]) + "\n".join(sold_card(s) for s in SOLD)
     flt = "".join(f'<button type="button" class="fl" data-f="{k}" aria-pressed="{"true" if k == "all" else "false"}">{t}</button>' for k, t in [("all", "All"), ("land", "Land"), ("commercial", "Commercial"), ("residential", "Residential")])
@@ -202,7 +203,8 @@ def index():
 <section class="praise" id="praise" aria-labelledby="praise-h"><div class="shell">
 <div class="praise-fr">
 <div class="praise-top"><p class="micro" id="praise-h">Client praise</p>{praise_ctl}</div>
-<div class="praise-track" id="praise-track" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Client testimonials, scroll sideways">{praise_slides}</div>
+<div class="praise-track" id="praise-track" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Client testimonials">{praise_slides}</div>
+<div class="praise-prog" aria-hidden="true">{prog}</div>
 </div></div></section>
 
 <section class="consult" id="consult" aria-labelledby="co-h"><div class="shell consult-in">

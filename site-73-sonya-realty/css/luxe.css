@@ -158,13 +158,10 @@ a.pc-a:hover .pc-n{text-decoration:underline}
 .mk-t p:last-child{margin:0;font-size:14.5px;color:#e6e0d6;max-width:34ch}
 .mkts .fine{text-align:center;margin-left:auto;margin-right:auto}
 /* praise: editorial testimonials in a horizontal scroll */
-.praise-track{display:flex;gap:clamp(18px,2.4vw,36px);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scroll-padding-inline:0;padding:4px 0 18px;scrollbar-width:thin;scrollbar-color:var(--gold-dk) transparent;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.praise-track{display:flex;-webkit-tap-highlight-color:transparent;gap:clamp(18px,2.4vw,36px);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scroll-padding-inline:0;padding:4px 0 18px;scrollbar-width:thin;scrollbar-color:var(--gold-dk) transparent;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .praise-track::-webkit-scrollbar{height:2px}.praise-track::-webkit-scrollbar-thumb{background:var(--gold-dk)}.praise-track::-webkit-scrollbar-track{background:var(--hl2)}
 .praise-track:focus-visible{outline:1px solid var(--gold-dk);outline-offset:6px}
 .praise-track .praise-s{flex:0 0 80%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;min-height:100%;padding:clamp(26px,3.4vw,56px) clamp(18px,3vw,48px);border:1px solid var(--hl);background:rgba(255,255,255,.28)}
-.praise-b[disabled]{opacity:.35;cursor:default}
-.praise-b:not([disabled]):hover{border-color:var(--gold-dk);color:var(--gold-dk)}
-@media (max-width:640px){.praise-track .praise-s{flex-basis:86%}.praise-track{gap:14px}}
 .praise{background:var(--al);padding:clamp(90px,11vw,170px) 0}
 .praise-fr{position:relative;border:1px solid var(--hl2);padding:clamp(34px,5vw,72px) clamp(24px,7vw,120px) clamp(48px,6vw,90px)}
 .praise-fr::before{content:"";position:absolute;inset:12px;border:1px solid var(--hl);pointer-events:none}
@@ -178,9 +175,10 @@ a.pc-a:hover .pc-n{text-decoration:underline}
 .praise-rule{width:56px;height:1px;background:var(--gold)}
 .praise-who{font:500 12px/1 var(--sans);letter-spacing:.32em;text-transform:uppercase}
 .praise-rel{font:300 italic 18px/1.2 var(--serif);color:var(--mu)}
-.praise-nav{display:flex;align-items:center;gap:16px}
-.praise-b{width:44px;height:44px;background:none;border:1px solid var(--hl2);cursor:pointer}
-.praise-c{font:500 11px/1 var(--sans);letter-spacing:.24em}
+.praise-prog{display:flex;gap:8px;margin-top:6px}
+.praise-prog i{flex:1;height:1px;background:var(--hl2);transition:background .6s var(--ease),height .6s var(--ease)}
+.praise-prog i.on{background:var(--gold-dk);height:2px;margin-top:-.5px}
+.praise-c{font:500 11px/1 var(--sans);letter-spacing:.24em;white-space:nowrap}
 /* consultation */
 .consult{background:var(--ob);color:var(--al);padding:clamp(80px,9vw,140px) 0}
 .consult-in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(40px,7vw,120px)}
@@ -350,8 +348,57 @@ html.ai-lock{overflow:hidden}
 @keyframes aiEngulf{from{opacity:0;clip-path:inset(40% 30% 40% 30%)}to{opacity:1;clip-path:inset(0)}}
 .ai-n{margin:0;padding:10px 22px 14px;font-size:11.5px;line-height:1.5;color:#b9b2a6;border-top:1px solid var(--hd)}
 @media (max-width:640px){
- .ai-l{width:54px;height:54px}.ai-tease{bottom:66px}
- .ai-p{position:fixed;left:0;right:0;bottom:0;width:auto;height:min(82vh,640px)}
+ .ai-l{width:54px;height:54px}.ai-tease{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+ .ai{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+ .ai-p{position:fixed;left:0;right:0;bottom:0;width:auto;height:min(82vh,640px);height:min(82dvh,640px)}
+ .ai-f input{font-size:16px}
+ .ai-x{width:44px;height:44px}
+ .ai-f{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 }
+@media (max-width:640px){
+ .ai.engulf .ai-p{inset:0;height:100vh;height:100dvh;max-height:none;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 0}
+ .ai.engulf .ai-p::before{inset:8px}
+ .ai.engulf .ai-hd{padding:4px 2px 6px;gap:8px;flex:none}
+ .ai.engulf .ai-back{height:44px;margin-right:0;padding:0 14px;flex:1 1 auto;justify-content:center}
+ .ai.engulf .ai-x{width:44px;height:44px}
+ .ai.engulf .ai-en{padding:6px 8px 14px;flex:none}
+ .ai.engulf .ai-en .micro{margin-bottom:8px;font-size:10px;letter-spacing:.24em}
+ .ai.engulf .ai-enh{font-size:clamp(28px,8.4vw,34px);max-width:16ch;margin-bottom:8px;line-height:1.08}
+ .ai.engulf .ai-ens{font-size:13.5px;line-height:1.5}
+ .ai.engulf .ai-log{padding:12px 4px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .ai.engulf .ai-m{font-size:14.5px;max-width:96%}
+ .ai.engulf .ai-q{padding:10px 2px 10px;gap:6px}
+ .ai.engulf .ai-c{min-height:44px;padding:8px 12px;font-size:12.5px;flex:1 1 auto}
+ .ai.engulf .ai-f{padding:10px 2px calc(10px + env(safe-area-inset-bottom,0px))}
+ .ai.engulf .ai-f input{font-size:16px;height:48px}
+ .ai.engulf .ai-s{height:48px;padding:0 16px}
+ .ai.engulf .ai-n{padding:8px 4px calc(10px + env(safe-area-inset-bottom,0px));font-size:11px;flex:none}
+}
+@media (max-height:700px) and (max-width:640px){
+ .ai.engulf .ai-ens{display:none}.ai.engulf .ai-n{display:none}
+ .ai.engulf .ai-enh{font-size:27px;max-width:none}
+ .ai.engulf .ai-en{padding-bottom:10px}
+}
+html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
+
 .side .micro{color:var(--gold)}
 .ai-log:focus-visible{outline:1px solid var(--gold);outline-offset:-4px}
+
+/* testimonials on phones: one full card at a time inside the double hairline frame */
+@media (max-width:640px){
+ .praise{padding:72px 0 80px}
+ .praise .shell{padding-left:14px;padding-right:14px}
+ .praise-fr{padding:30px 16px 28px}
+ .praise-fr::before{inset:7px}
+ .praise-top{margin-bottom:22px;gap:12px;align-items:baseline}
+ .praise-top .micro{white-space:nowrap;font-size:10.5px;letter-spacing:.26em}
+ .praise-c{font-size:10.5px}
+ .praise-track{gap:12px;padding:0 0 14px}
+ .praise-track .praise-s{flex:0 0 100%;padding:30px 20px 28px;min-height:0;justify-content:flex-start}
+ .praise-m{font-size:84px;margin-bottom:6px}
+ .praise blockquote{margin:0 0 26px}
+ .praise blockquote p{max-width:none;font-size:clamp(25px,7.2vw,29px);line-height:1.22}
+ .praise figcaption{margin-top:auto;gap:9px}
+ .praise-who{font-size:11px;letter-spacing:.24em;line-height:1.35;text-align:center}
+ .praise-rel{font-size:16px}
+}

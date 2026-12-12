@@ -207,11 +207,26 @@
   }
   function close() {
     var was = root.classList.contains("engulf");
-    P.hidden = true; L.setAttribute("aria-expanded", "false"); root.classList.remove("on", "engulf"); P.setAttribute("aria-modal", "false"); d.documentElement.classList.remove("ai-lock");
+    P.hidden = true; L.setAttribute("aria-expanded", "false"); root.classList.remove("on", "engulf"); P.setAttribute("aria-modal", "false"); unlock();
     if (EN) EN.hidden = true; remember(); L.focus(); void was;
   }
+  /* Body scroll lock that also holds on iOS, and a panel height that follows the soft keyboard */
+  var lockY = null, vv = w.visualViewport;
+  function fitVV() { if (!root.classList.contains("engulf") || !vv || !w.matchMedia("(max-width: 640px)").matches) return; P.style.height = vv.height + "px"; P.style.top = vv.offsetTop + "px"; P.style.bottom = "auto"; }
+  function lock() {
+    if (lockY !== null) return; lockY = w.scrollY; var b = d.body;
+    d.documentElement.classList.add("ai-lock"); b.style.position = "fixed"; b.style.top = -lockY + "px"; b.style.left = "0"; b.style.right = "0"; b.style.width = "100%";
+    if (vv) { vv.addEventListener("resize", fitVV); vv.addEventListener("scroll", fitVV); } fitVV();
+  }
+  function unlock() {
+    if (vv) { vv.removeEventListener("resize", fitVV); vv.removeEventListener("scroll", fitVV); }
+    P.style.height = ""; P.style.top = ""; P.style.bottom = "";
+    d.documentElement.classList.remove("ai-lock");
+    if (lockY === null) return; var b = d.body, y = lockY; lockY = null;
+    b.style.position = ""; b.style.top = ""; b.style.left = ""; b.style.right = ""; b.style.width = ""; w.scrollTo({ top: y, behavior: "instant" });
+  }
   function engulf() {
-    root.classList.add("engulf"); P.setAttribute("aria-modal", "true"); d.documentElement.classList.add("ai-lock"); if (EN) EN.hidden = false;
+    root.classList.add("engulf"); P.setAttribute("aria-modal", "true"); lock(); if (EN) EN.hidden = false;
     open(true);
     if (started) { say("Before you go, may I help you find the right property, or pass a quick note to Sonya?"); chips(STARTERS); }
     var b = d.getElementById("ai-back"); if (b) b.focus();
@@ -249,13 +264,26 @@
   w.addEventListener("scroll", onScroll, { passive: true });
   stallT = setTimeout(function () { invite("stall"); }, STALL);
 
-  /* Exit intent (desktop): one last, full screen invitation */
+  /* Exit intent: one last, full screen invitation, once per visit */
   var t0 = Date.now();
+  function exitOk() { return !(ss("sr-ai-exit") || ss("sr-lead") || drawerOpen() || root.classList.contains("engulf") || !P.hidden || Date.now() - t0 < 5000); }
+  function fireExit(why) { if (!exitOk()) return; ss("sr-ai-exit", "1"); w.SR_AI_TRIGGER = why; try { if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); } catch (e) {} engulf(); }
+  var fine = w.matchMedia("(hover: hover) and (pointer: fine)");
   d.addEventListener("mouseout", function (e) {
-    if (e.relatedTarget || e.clientY > 4 || Date.now() - t0 < 5000) return;
-    if (ss("sr-ai-exit") || ss("sr-lead") || drawerOpen() || root.classList.contains("engulf")) return;
-    if (!w.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    ss("sr-ai-exit", "1"); w.SR_AI_TRIGGER = "exit"; engulf();
+    if (e.relatedTarget || e.clientY > 4 || !fine.matches) return;
+    fireExit("exit");
   });
+  /* Phones have no cursor: a quick flick upward toward the address bar, after the visitor has read past 35% of the page */
+  var lastY = w.scrollY, lastT = Date.now(), deepest = 0, upDist = 0, upT = 0;
+  w.addEventListener("scroll", function () {
+    var y = w.scrollY, now = Date.now(), max = d.documentElement.scrollHeight - w.innerHeight;
+    if (lockY !== null || max <= 0) { lastY = y; lastT = now; return; }
+    deepest = Math.max(deepest, y / max);
+    if (y < lastY) { if (now - upT > 450) upDist = 0; upDist += lastY - y; upT = now; } else { upDist = 0; }
+    var dt = Math.max(1, now - lastT), v = (lastY - y) / dt;
+    lastY = y; lastT = now;
+    if (fine.matches || deepest < 0.35 || w.matchMedia("(max-width: 1024px)").matches === false) return;
+    if (upDist >= Math.max(360, w.innerHeight * 0.55) && v > 0.9 && y > 80) { upDist = 0; fireExit("exit-mobile"); }
+  }, { passive: true });
   w.SR_AI = { open: open, close: close, engulf: engulf, stallMs: STALL, api: API };
 })();

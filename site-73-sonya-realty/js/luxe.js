@@ -84,31 +84,43 @@
   var goSold = function () { if (location.hash === "#sales") { var b = d.querySelector('.seg-b[data-v="sold"]'); if (b) b.click(); } };
   goSold(); w.addEventListener("hashchange", goSold);
 
-  /* Testimonials: horizontal scroll track, arrows and counter follow the scroll position */
+  /* Testimonials: three quotes in a sideways track that advances on its own; swipe, hover or focus pauses it */
   var pt = d.getElementById("praise-track");
   if (pt) {
-    var sl = [].slice.call(pt.querySelectorAll(".praise-s")), pc = d.getElementById("praise-i"), bs = [].slice.call(d.querySelectorAll(".praise-b")), pi = 0;
+    var sl = [].slice.call(pt.querySelectorAll(".praise-s")), pc = d.getElementById("praise-i"), pg = [].slice.call(d.querySelectorAll(".praise-prog i")), pi = 0;
     var pad = function (n) { return (n < 9 ? "0" : "") + (n + 1); };
     var current = function () {
-      var max = pt.scrollWidth - pt.clientWidth;
-      if (pt.scrollLeft >= max - 2) return sl.length - 1;
+      if (pt.scrollLeft >= pt.scrollWidth - pt.clientWidth - 2) return sl.length - 1;
       var x = pt.getBoundingClientRect().left, best = 0, bd = Infinity;
       sl.forEach(function (s, k) { var dd = Math.abs(s.getBoundingClientRect().left - x); if (dd < bd) { bd = dd; best = k; } });
       return best;
     };
-    var sync = function () {
-      pi = current(); if (pc) pc.textContent = pad(pi);
-      bs.forEach(function (b) { var dir = parseInt(b.dataset.d, 10); b.disabled = dir < 0 ? pi === 0 : pi === sl.length - 1; });
-    };
+    var sync = function () { pi = current(); if (pc) pc.textContent = pad(pi); pg.forEach(function (p, k) { p.className = k === pi ? "on" : ""; }); };
     var slideTo = function (n) {
-      n = Math.max(0, Math.min(sl.length - 1, n));
+      n = (n + sl.length) % sl.length;
       var left = pt.scrollLeft + sl[n].getBoundingClientRect().left - pt.getBoundingClientRect().left;
       pt.scrollTo({ left: left, behavior: reduce ? "auto" : "smooth" });
     };
-    bs.forEach(function (b) { b.addEventListener("click", function () { slideTo(pi + parseInt(b.dataset.d, 10)); }); });
-    pt.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") { e.preventDefault(); slideTo(pi + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); slideTo(pi - 1); } });
     var tk = null; pt.addEventListener("scroll", function () { clearTimeout(tk); tk = setTimeout(sync, 60); }, { passive: true });
+    pt.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") { e.preventDefault(); slideTo(pi + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); slideTo(pi - 1); } });
     w.addEventListener("resize", sync); sync();
+    /* auto advance: every 5.5s, loops to the first, stays still while the visitor touches, hovers or focuses, and when off screen */
+    if (!reduce && sl.length > 1) {
+      var timer = null, hold = 0, vis = false, resumeT = null;
+      var tick = function () { if (hold > 0 || !vis || d.hidden) return; slideTo(pi + 1); };
+      var start = function () { clearInterval(timer); timer = setInterval(tick, 5500); };
+      var pause = function () { hold++; clearTimeout(resumeT); };
+      var release = function () { clearTimeout(resumeT); resumeT = setTimeout(function () { hold = Math.max(0, hold - 1); start(); }, 4000); };
+      var down = false;
+      pt.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") pause(); });
+      pt.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") release(); });
+      pt.addEventListener("touchstart", function () { if (!down) { down = true; pause(); } }, { passive: true });
+      var up = function () { if (down) { down = false; release(); } };
+      pt.addEventListener("touchend", up, { passive: true }); pt.addEventListener("touchcancel", up, { passive: true });
+      pt.addEventListener("focusin", pause); pt.addEventListener("focusout", release);
+      if ("IntersectionObserver" in w) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis) start(); }, { threshold: 0.5 }).observe(pt); else vis = true;
+      start();
+    }
   }
 
   /* Reveal */
