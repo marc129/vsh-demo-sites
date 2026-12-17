@@ -266,6 +266,16 @@ html:not(.js) .mp{grid-row:auto}
 .pt svg{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);z-index:-1;opacity:.62;stroke-width:1;transition:opacity .8s}
 .pt b{margin-top:12%;font:300 clamp(48px,5.4vw,96px)/1 var(--disp);letter-spacing:-.012em;background:linear-gradient(160deg,#F3E6C9 10%,#C5A467 62%,#98783C 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:.06em .08em .12em .04em}
 @media (hover:hover){.tm li:hover .pt::before{transform:translateX(100%)}.tm li:hover .pt svg{opacity:1}}
+
+/* 06 team: real headshots in luxury portrait frames */
+.pt.fp{background:var(--ob)}
+.pt.fp picture{position:absolute;inset:0;display:block}
+.pt.fp img{width:100%;height:100%;object-fit:cover;object-position:center top;filter:saturate(.92) contrast(1.03);transform:scale(1.001);transition:transform 1.4s var(--ease),filter 1.4s var(--ease)}
+.pt.fp::before{z-index:2;pointer-events:none}
+.pt.fp::after{z-index:3;inset:10px;border-color:rgba(214,186,128,.72);box-shadow:inset 0 0 0 1px rgba(6,10,17,.28);transition:inset .8s var(--ease),border-color .8s var(--ease);pointer-events:none}
+.pt.fp-fran img{object-position:center 12%}
+@media (hover:hover){.tm li:hover .pt.fp img{transform:scale(1.045);filter:saturate(1) contrast(1.02)}.tm li:hover .pt.fp::after{inset:14px;border-color:rgba(230,210,168,.95)}}
+@media (prefers-reduced-motion:reduce){.pt.fp img,.pt.fp::after{transition:none}}
 .tm h3{font:400 clamp(25px,2.1vw,35px)/1.12 var(--disp);letter-spacing:0em}.tm-s h3{margin-top:26px;font-size:clamp(23px,1.7vw,28px)}
 .tm .role{margin:12px 0 14px;color:var(--brd);letter-spacing:.13em;line-height:1.6}
 .tm p:not(.role){font-size:15px;line-height:1.66;color:var(--mu)}
