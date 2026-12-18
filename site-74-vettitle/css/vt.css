@@ -531,3 +531,22 @@ body{font-variant-numeric:tabular-nums}
 .ft-eho svg{display:block;flex:none;width:18px;height:18px}
 .ft-eho+.ft-pw{border-top:0;padding-top:6px}
 @media (max-width:420px){.ft-eho{gap:8px;font-size:10px;letter-spacing:.18em}}
+
+/* Exit-intent portrait: Dwight A. McDonald, shown only in the full-page exit view */
+.ai-xp{display:none}
+.ai.engulf .ai-hd{align-items:center}
+.ai.engulf .ai-hd .ai-xp{display:flex;align-items:center;gap:18px;margin:0 auto 0 0;text-align:left}
+.ai-xp-f{position:relative;display:block;flex:none;width:76px;height:76px;padding:7px}
+.ai-xp-f::before{content:"";position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%) rotate(45deg);border:1px solid var(--br);box-shadow:0 0 0 4px rgba(197,164,103,.08)}
+.ai-xp-f picture,.ai-xp-f img{position:relative;display:block;width:100%;height:100%}
+.ai-xp-f picture{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.ai-xp-f img{object-fit:cover;object-position:50% 0%}
+.ai-xp figcaption b{display:block;font:500 14px/1.2 var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--tr)}
+.ai-xp figcaption span{display:block;margin-top:6px;font:400 11px/1.2 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--br)}
+@media (max-width:640px){
+ .ai.engulf .ai-hd .ai-xp{gap:12px;min-width:0}
+ .ai-xp-f{width:58px;height:58px;padding:5px}
+ .ai-xp-f::before{width:40px;height:40px}
+ .ai-xp figcaption b{font-size:11.5px;letter-spacing:.06em}
+ .ai-xp figcaption span{font-size:9px;letter-spacing:.16em;margin-top:4px}
+}

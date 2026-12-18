@@ -181,3 +181,19 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 /* Preview demo note, shown above the input in both Talk Live and Text chat */
 .ai-vd{flex:none;margin:0!important;padding:8px 22px 0;text-align:center;font:400 12px/1.45 var(--sans);letter-spacing:.02em;color:rgba(245,239,230,.66)}
 @media (max-width:640px){.ai-vd{padding:7px 16px 0;font-size:11.5px}}
+
+/* Exit-intent portrait: Dwight A. McDonald, shown only in the full-page exit view */
+.ai-xp{display:none}
+.ai.engulf .ai-en .ai-xp{display:flex;align-items:center;gap:18px;margin:0 0 26px;text-align:left}
+.ai-xp-f{position:relative;display:block;flex:none;width:72px;height:72px;padding:3px;border:1px solid rgba(200,139,89,.7);outline:1px solid rgba(200,139,89,.22);outline-offset:3px;background:var(--pine)}
+.ai-xp-f picture,.ai-xp-f img{display:block;width:100%;height:100%}
+.ai-xp-f img{object-fit:cover;object-position:50% 18%}
+.ai-xp figcaption b{display:block;font:400 21px/1.15 var(--dis);letter-spacing:.02em;color:var(--iv)}
+.ai-xp figcaption span{display:block;margin-top:5px;font:500 10.5px/1.2 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--cu2)}
+@media (max-width:640px){
+ .ai.engulf .ai-en .ai-xp{gap:14px;margin:0 0 16px}
+ .ai-xp-f{width:56px;height:56px;padding:2px;outline-offset:2px}
+ .ai-xp figcaption b{font-size:17px}
+ .ai-xp figcaption span{font-size:9px;letter-spacing:.18em;margin-top:4px}
+}
+@media (max-height:700px) and (max-width:640px){.ai.engulf .ai-en .ai-xp{margin-bottom:10px}.ai-xp-f{width:48px;height:48px}}
