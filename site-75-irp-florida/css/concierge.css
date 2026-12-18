@@ -177,3 +177,7 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 /* Preview demo note under the live video controls */
 .ai-vd{margin:9px 0 0!important;text-align:center;font:400 12.5px/1.45 var(--sans);letter-spacing:.02em;color:rgba(245,239,230,.66)}
 @media (max-width:640px){.ai-vd{font-size:12px;margin-top:8px!important}}
+
+/* Preview demo note, shown above the input in both Talk Live and Text chat */
+.ai-vd{flex:none;margin:0!important;padding:8px 22px 0;text-align:center;font:400 12px/1.45 var(--sans);letter-spacing:.02em;color:rgba(245,239,230,.66)}
+@media (max-width:640px){.ai-vd{padding:7px 16px 0;font-size:11.5px}}

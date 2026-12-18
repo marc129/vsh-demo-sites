@@ -520,3 +520,8 @@ body{font-variant-numeric:tabular-nums}
   .ai-dock-live svg{width:16px;height:16px}
 }
 @media (max-width:360px){.ai-dock-k{display:none}}
+
+/* Preview demo note, shown above the input in both Talk Live and Text chat */
+.ai-vd{flex:none;margin:10px 20px 0;text-align:center;font:400 12px/1.45 var(--sans);letter-spacing:.02em;color:rgba(244,242,238,.66)}
+.ai-p > .ai-vd + .ai-f{margin-top:8px}
+@media (max-width:640px){.ai-vd{margin:8px 16px 0;font-size:11.5px}}

@@ -505,9 +505,10 @@
     var mic = node("button", "ai-vm", "Mute mic"); mic.type = "button"; mic.id = "ai-vmic";
     var end = node("button", "ai-ve", "End live session"); end.type = "button"; end.id = "ai-vend";
     bar.appendChild(mic); bar.appendChild(end);
-    var demo = node("p", "ai-vd", "Preview demo: live calls end after 1 minute here \u2014 full client sites support extended sessions.");
-    st.appendChild(frame); st.appendChild(au); st.appendChild(cap); st.appendChild(bar); st.appendChild(demo);
+    st.appendChild(frame); st.appendChild(au); st.appendChild(cap); st.appendChild(bar);
     P.insertBefore(st, log);
+    var demo = node("p", "ai-vd", "Preview demo: live calls run 1 min (up to 5/day). On full client sites, AI-captured leads route straight to your CRM, email, or text.");
+    P.insertBefore(demo, form);
     mic.addEventListener("click", vidMic);
     end.addEventListener("click", function () { vidStop("text"); });
     VID.stage = st; VID.video = v; VID.audio = au; VID.cap = cap; VID.micBtn = mic; VID.wait = wait; VID.badgeTime = btime;
@@ -617,8 +618,21 @@
     if (left <= 0) { vidStop("limit"); return; }
     VID.tick = setTimeout(vidTick, 250);
   }
+  /* Demo cap: up to 5 live video sessions per visitor per day (also enforced by the Worker). */
+  var DEMO_SITE = "irp", DEMO_MAX = 5;
+  var DEMO_LIMIT_MSG = "You've reached the 5-call live video preview limit for today — Text chat is still open anytime, or ask about activating full client access.";
+  function demoKey() { var d0 = new Date(); return "vsh_live_demo_" + DEMO_SITE + "_" + d0.getFullYear() + "-" + ("0" + (d0.getMonth() + 1)).slice(-2) + "-" + ("0" + d0.getDate()).slice(-2); }
+  function demoUsed() { try { return parseInt(localStorage.getItem(demoKey()) || "0", 10) || 0; } catch (e) { return 0; } }
+  function demoBump() { try { localStorage.setItem(demoKey(), String(demoUsed() + 1)); } catch (e) {} }
+  function demoShowLimit() {
+    VID.starting = false;
+    if (VID.stage) { VID.stage.hidden = true; VID.stage.classList.remove("has-video", "connecting"); }
+    if (VID.liveBtn) { VID.liveBtn.textContent = "Talk Live"; VID.liveBtn.setAttribute("aria-pressed", "false"); }
+    vidNote(DEMO_LIMIT_MSG);
+  }
   function vidStart() {
     if (VID.on || VID.starting || lead) return;
+    if (demoUsed() >= DEMO_MAX) { vidBuild(); demoShowLimit(); return; }
     vidBuild(); VID.starting = true;
     var old = log.querySelector(".ai-vn"); if (old) old.remove();
     VID.stage.hidden = false; VID.stage.classList.remove("has-video"); VID.stage.classList.add("connecting");
@@ -626,11 +640,11 @@
     preloadLK();
     var body = JSON.stringify({ mode: "video", messages: hist.filter(function (m) { return m.role === "user" || m.role === "assistant"; }).slice(-8), context: chatCtx() });
     var pending = fetch(WARM, { method: "POST", headers: { "Content-Type": "application/json" }, body: body })
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) { if (r.status === 429) throw new Error("demo_limit"); return r.ok ? r.json() : null; })
       .then(function (s) {
         if (!s || s.provider !== "nuance" || !s.livekit_url) throw new Error("unavailable");
         if (!VID.starting) { endConv(s.conversation_id); throw new Error("cancelled"); }
-        VID.conv = s.conversation_id;
+        VID.conv = s.conversation_id; demoBump();
         return vidConnect(s);
       });
     VID.pending = pending;
@@ -644,7 +658,7 @@
       if (!VID.starting) return;
       VID.starting = false; VID.conv = null;
       VID.stage.hidden = true; VID.liveBtn.textContent = "Talk Live"; VID.liveBtn.setAttribute("aria-pressed", "false");
-      if (!e || e.message !== "cancelled") vidNote(BUSY_NOTE);
+      if (e && e.message === "demo_limit") demoShowLimit(); else if (!e || e.message !== "cancelled") vidNote(BUSY_NOTE);
     });
   }
   function vidStop(why) {
