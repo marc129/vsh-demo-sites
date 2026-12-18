@@ -148,7 +148,8 @@ window.VSH_LIVE_CFG = {
   function textOpen() { return C.isTextOpen(); }
   function syncDock() {
     var hide = !desk.hidden || textOpen() || (C.isBusy && C.isBusy());
-    dock.hidden = !!hide;
+    hide = !!hide;
+    if (dock.hidden !== hide) dock.hidden = hide;
     if (!hide) placeTextNote();
   }
   new MutationObserver(syncDock).observe(d.documentElement, { attributes: true, subtree: true, attributeFilter: ["class", "hidden", "aria-hidden"] });
