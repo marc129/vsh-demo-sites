@@ -96,3 +96,13 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 .ai.engulf .ai-vid{padding:12px 16px}.ai.engulf .ai-vf{width:min(100%,340px);max-height:min(52vh,460px)}
 @media (max-width:640px){.ai-vf{width:min(100%,250px);max-height:40vh}.ai-live{padding:0 12px;letter-spacing:.14em}}
 @media (max-height:620px){.ai-vf{max-height:34vh}}
+
+/* Live stage open: ivory header toggle for contrast, and a shorter portrait so the conversation, quick starts and input stay in view */
+.ai-live,.ai-vb button{color:#f5efe6;border-color:rgba(216,178,122,.8)}
+.ai-live:hover,.ai-vb button:hover:not(:disabled){color:var(--ob)}
+.ai-vb button:disabled{color:#f5efe6}
+.ai-p:has(.ai-vid:not([hidden])) .ai-vid{flex:0 1 auto;min-height:0;padding:12px 22px 10px}
+.ai-p:has(.ai-vid:not([hidden])) .ai-vf{height:clamp(150px,27vh,250px);width:auto;aspect-ratio:4/5;max-height:none}
+.ai-p:has(.ai-vid:not([hidden])) .ai-vc{margin-top:8px!important;font-size:16px}
+.ai-p:has(.ai-vid:not([hidden])) .ai-vb{margin-top:8px}
+.ai-p:has(.ai-vid:not([hidden])) .ai-log{flex:1 1 0;min-height:64px}
