@@ -293,89 +293,183 @@
     log.appendChild(dd); log.scrollTop = log.scrollHeight;
     var ctl = w.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 75000);
-    var body = { messages: hist.slice(-8), context: (root.classList.contains("engulf") ? "Exit intent takeover. " : "") + d.title };
+    var body = { messages: hist.slice(-8), context: chatCtx() };
+    var st = { bubble: null, p: null, dd: dd };
     function workersAI(b) {
       return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b), signal: ctl ? ctl.signal : undefined })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (res) { return { text: res && res.reply, provider: (res && res.provider) || "workers-ai" }; });
     }
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    function fallback() { var b = {}; for (var k in body) b[k] = body[k]; b.provider = "workers-ai"; return workersAI(b); }
+    nzAsk(t, body, st).then(function (text) { return { text: text, provider: "nuance" }; }, function () {
+      dropStream(st);
+      return fallback();
+    })
       .then(function (res) {
-        if (res && res.provider === "nuance" && res.livekit_url) {
-          return nuanceReply(res).then(function (text) { return { text: text, provider: "nuance" }; },
-            function () { var b = {}; for (var k in body) b[k] = body[k]; b.provider = "workers-ai"; return workersAI(b); });
-        }
-        return { text: res && res.reply, provider: (res && res.provider) || "workers-ai" };
-      })
-      .then(function (res) {
-        clearTimeout(timer); dd.remove(); busy = false;
+        clearTimeout(timer); if (st.dd) { st.dd.remove(); st.dd = null; }
+        busy = false;
         var text = String(res && res.text || "").replace(/\s*[\u2014\u2013]\s*/g, ", ").trim();
         if (!text) throw new Error("empty");
         provider = res.provider; w.IRP_AI_PROVIDER = provider;
         liveOK++; hist.push({ role: "assistant", content: text });
-        say(text.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean));
+        if (st.bubble && res.provider === "nuance") finishStream(st, text);
+        else say(text.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean));
         afterLive(t);
       })
-      .catch(function () { clearTimeout(timer); dd.remove(); busy = false; hist.pop(); answer(t); });
+      .catch(function () {
+        clearTimeout(timer); if (st.dd) st.dd.remove(); dropStream(st); busy = false; hist.pop(); answer(t);
+      });
   }
-  /* Nuance Live: join the conversation the Worker opened, publish a silent audio track (Nuance starts the
-     persona once it has an audio input, so no microphone permission is needed), type the question, and collect
-     the persona's reply transcript. The conversation is ended right after, to free the account's single slot. */
-  var LK = null;
+  function chatCtx() { return (root.classList.contains("engulf") ? "Exit intent takeover. " : "") + d.title; }
+
+  /* Streaming bubble: Nuance transcript deltas are written into the reply as they arrive. */
+  function streamShow(st, text) {
+    if (!text) return;
+    if (st.dd) { st.dd.remove(); st.dd = null; }
+    if (!st.bubble) {
+      st.bubble = node("div", "ai-m ai-bot"); st.p = node("p"); st.bubble.appendChild(st.p); log.appendChild(st.bubble);
+      var prev = st.bubble.previousElementSibling;
+      anchor = prev && prev.classList.contains("ai-me") ? prev : st.bubble;
+    }
+    st.p.textContent = text.replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/^\s+/, "");
+    settle();
+  }
+  function finishStream(st, text) { streamShow(st, text); }
+  function dropStream(st) { if (st.bubble) { st.bubble.remove(); st.bubble = null; } }
+
+  /* Nuance Live, kept warm. The Worker opens a Nuance conversation (API key stays on the Worker). The page joins the
+     LiveKit room once, publishes a silent audio track (no microphone permission needed), and reuses that room for
+     every turn while the visitor keeps chatting, so later turns skip the cold start. Reply text streams into the
+     bubble as transcript deltas arrive. The room is closed and the conversation ended (POST /end) when the chat is
+     closed, after 45 s idle, or when the page is hidden or unloaded, to protect the one-conversation limit. */
+  var LK = null, NZ = null, nzWarm = null, idleT = null, IDLE_MS = 45000;
+  var WARM = API.replace(/\/chat$/, "/warm");
   /* Path is relative to the page URL, so it must include js/; a bare "./" 404s at the site root. */
   function livekit() { if (!LK) LK = import(new URL("js/livekit-client.esm.mjs", d.baseURI).href); return LK; }
-  function nuanceReply(res) {
-    var room = null, conv = res.conversation_id;
-    function endConv() {
-      try { fetch(END, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversation_id: conv }), keepalive: true }).catch(function () {}); } catch (e) {}
-    }
-    return livekit().catch(function (e) { endConv(); throw e; }).then(function (lk) {
-      room = new lk.Room();
-      var dec = new TextDecoder(), enc = new TextEncoder();
-      var reply = "", started = false, audioDone = 0, lastChange = 0;
-      room.on(lk.RoomEvent.DataReceived, function (payload, p, k, topic) {
+  function preloadLK() { livekit().catch(function () {}); }
+  function endConv(conv) {
+    if (!conv) return;
+    var payload = JSON.stringify({ conversation_id: conv });
+    try { if (navigator.sendBeacon && navigator.sendBeacon(END, new Blob([payload], { type: "text/plain" }))) return; } catch (e) {}
+    try { fetch(END, { method: "POST", headers: { "Content-Type": "text/plain" }, body: payload, keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+  function nzClose() {
+    clearTimeout(idleT);
+    var z = NZ; NZ = null;
+    if (z) { z.closed = true; if (z.turn) z.turn.fail(new Error("closed")); try { if (z.room) z.room.disconnect(); } catch (e) {} endConv(z.conv); }
+    if (nzWarm) { var wp = nzWarm; nzWarm = null; wp.then(function (s) { if (s && s.conv) { try { s.room.disconnect(); } catch (e) {} endConv(s.conv); } }, function () {}); }
+  }
+  function armIdle() { clearTimeout(idleT); idleT = setTimeout(function () { if (!busy) nzClose(); else armIdle(); }, IDLE_MS); }
+
+  function nzConnect(sess) {
+    return livekit().catch(function (e) { endConv(sess.conversation_id); throw e; }).then(function (lk) {
+      var z = { room: new lk.Room(), conv: sess.conversation_id, started: false, closed: false, turn: null };
+      var dec = new TextDecoder(); z.enc = new TextEncoder();
+      z.send = function (e) { return z.room.localParticipant.publishData(z.enc.encode(JSON.stringify(e)), { reliable: true, topic: "nuance_live" }); };
+      z.room.on(lk.RoomEvent.DataReceived, function (payload, p, k, topic) {
         var ev; try { ev = JSON.parse(dec.decode(payload)); } catch (e) { return; }
         if (topic === "clock-sync") {
-          if (ev.type === "clock_sync_ping") room.localParticipant.publishData(enc.encode(JSON.stringify({ type: "clock_sync_pong", seq: ev.seq, t0: ev.t0, t1: Date.now() / 1000, t2: Date.now() / 1000 })), { reliable: true, topic: topic });
+          if (ev.type === "clock_sync_ping") z.room.localParticipant.publishData(z.enc.encode(JSON.stringify({ type: "clock_sync_pong", seq: ev.seq, t0: ev.t0, t1: Date.now() / 1000, t2: Date.now() / 1000 })), { reliable: true, topic: topic });
           return;
         }
-        if (ev.type === "session.started") started = true;
-        if (ev.type === "session.output_transcript.delta") { reply += ev.delta; lastChange = Date.now(); }
-        if (ev.type === "session.output_audio.done") audioDone++;
+        if (ev.type === "session.started") { z.started = true; return; }
+        if (ev.type === "session.closed") { z.closed = true; if (NZ === z) NZ = null; if (z.turn) z.turn.fail(new Error("closed")); return; }
+        var tu = z.turn; if (!tu) return;
+        if (ev.type === "session.output_transcript.delta") {
+          tu.reply += ev.delta; tu.last = Date.now();
+          if (tu.reply.trim()) tu.show(tu.reply);
+          tu.check();
+        } else if (ev.type === "session.output_audio.done") { tu.audioDone++; tu.last = Date.now(); tu.check(); }
       });
-      function waitFor(fn, ms) {
-        return new Promise(function (resolve, reject) {
-          var t0 = Date.now(), iv = setInterval(function () {
-            if (fn()) { clearInterval(iv); resolve(); } else if (Date.now() - t0 > ms) { clearInterval(iv); reject(new Error("timeout")); }
-          }, 150);
-        });
-      }
-      return room.connect(res.livekit_url, res.room_token).then(function () {
+      z.room.on(lk.RoomEvent.Disconnected, function () { z.closed = true; if (NZ === z) NZ = null; if (z.turn) z.turn.fail(new Error("disconnected")); });
+      return z.room.connect(sess.livekit_url, sess.room_token).then(function () {
         var ctx = new (w.AudioContext || w.webkitAudioContext)();
         var dst = ctx.createMediaStreamDestination(), g = ctx.createGain(), o = ctx.createOscillator();
         g.gain.value = 0; o.connect(g); g.connect(dst); o.start();
-        var go = function () { return room.localParticipant.publishTrack(dst.stream.getAudioTracks()[0], { source: "microphone" }); };
+        var go = function () { return z.room.localParticipant.publishTrack(dst.stream.getAudioTracks()[0], { source: "microphone" }); };
         return ctx.state === "suspended" ? ctx.resume().then(go, go) : go();
-      }).then(function () { return waitFor(function () { return started; }, 25000); })
-      .then(function () {
-        var send = function (e) { return room.localParticipant.publishData(enc.encode(JSON.stringify(e)), { reliable: true, topic: "nuance_live" }); };
-        return send({ type: "response.item.create", item: { type: "message", role: "user", content: String(res.question || "") } })
-          .then(function () { return send({ type: "response.create" }); });
       }).then(function () {
         return new Promise(function (resolve, reject) {
           var t0 = Date.now(), iv = setInterval(function () {
-            var finished = reply.trim() && audioDone > 0 && Date.now() - lastChange > 2200;
-            if (finished || Date.now() - t0 > 35000) {
-              clearInterval(iv);
-              if (reply.trim()) resolve(reply.trim()); else reject(new Error("no reply"));
-            }
-          }, 200);
+            if (z.started) { clearInterval(iv); resolve(z); }
+            else if (z.closed || Date.now() - t0 > 25000) { clearInterval(iv); reject(new Error("not started")); }
+          }, 60);
         });
-      }).then(function (text) { try { room.disconnect(); } catch (e) {} endConv(); return text; },
-        function (e) { try { room.disconnect(); } catch (x) {} endConv(); throw e; });
+      }).then(function () { return z; }, function (e) { try { z.room.disconnect(); } catch (x) {} endConv(z.conv); throw e; });
     });
   }
+  function warmBody() { return JSON.stringify({ messages: hist.slice(-8), context: chatCtx() }); }
+  /* Pre-open on input focus / chat open, only when there is no live room yet. */
+  function nzPrewarm() {
+    if (NZ || nzWarm || lead || P.hidden) return;
+    preloadLK();
+    nzWarm = fetch(WARM, { method: "POST", headers: { "Content-Type": "application/json" }, body: warmBody() })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (s) {
+        if (!s || s.provider !== "nuance" || !s.livekit_url) return null;
+        return nzConnect(s);
+      }).catch(function () { return null; });
+  }
+  function nzFresh(body) {
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (res) {
+        if (!(res && res.provider === "nuance" && res.livekit_url)) { var e = new Error("no nuance"); e.reply = res && res.reply; throw e; }
+        return nzConnect(res).then(function (z) { NZ = z; return z; });
+      });
+  }
+  function nzReady(body) {
+    if (NZ && !NZ.closed && NZ.started) return Promise.resolve(NZ);
+    if (NZ) nzClose();
+    if (nzWarm) {
+      var wp = nzWarm;
+      return wp.then(function (z) {
+        if (nzWarm === wp) nzWarm = null;
+        if (z && !z.closed && z.started) { if (!NZ) NZ = z; return z; }
+        if (z) { try { z.room.disconnect(); } catch (e) {} endConv(z.conv); }
+        return nzFresh(body);
+      });
+    }
+    return nzFresh(body);
+  }
+  function nzTurn(z, t, st) {
+    return new Promise(function (resolve, reject) {
+      var tu = { reply: "", audioDone: 0, last: Date.now(), t0: Date.now(), done: false,
+        show: function (text) { streamShow(st, text); },
+        fail: function (e) { if (tu.done) return; tu.done = true; clearInterval(tu.iv); if (z.turn === tu) z.turn = null; e.partial = tu.reply.trim(); reject(e); },
+        check: function () {
+          if (tu.done) return;
+          var txt = tu.reply.trim();
+          if (txt && tu.audioDone > 0 && Date.now() - tu.last > 450) { tu.done = true; clearInterval(tu.iv); z.turn = null; resolve(txt); }
+        } };
+      tu.iv = setInterval(function () {
+        if (tu.done) return;
+        var txt = tu.reply.trim();
+        if (txt && Date.now() - tu.last > 4000) { tu.done = true; clearInterval(tu.iv); z.turn = null; resolve(txt); }
+        else if (Date.now() - tu.t0 > 35000) tu.fail(new Error("timeout"));
+      }, 150);
+      z.turn = tu;
+      z.send({ type: "response.item.create", item: { type: "message", role: "user", content: String(t) } })
+        .then(function () { return z.send({ type: "response.create" }); })
+        .catch(function (e) { tu.fail(e); });
+    });
+  }
+  function nzAsk(t, body, st) {
+    clearTimeout(idleT);
+    return nzReady(body).then(function (z) {
+      return nzTurn(z, t, st);
+    }).catch(function (e) {
+      if (e && e.reply) return e.reply;           /* Worker answered with Workers AI directly */
+      if (e && e.partial) { armIdle(); return e.partial; }
+      nzClose(); dropStream(st);
+      return nzFresh(body).then(function (z2) { return nzTurn(z2, t, st); });
+    }).then(function (text) { armIdle(); return text; });
+  }
+  ["pointerenter", "focus", "touchstart"].forEach(function (evn) { L.addEventListener(evn, preloadLK, { passive: true }); });
+  inp.addEventListener("focus", function () { preloadLK(); nzPrewarm(); });
+  w.addEventListener("pagehide", nzClose);
+  w.addEventListener("beforeunload", nzClose);
+  d.addEventListener("visibilitychange", function () { if (d.visibilityState === "hidden") nzClose(); });
   function afterLive(t) {
     var q = t.toLowerCase(), extra = [];
     if (/\b(worth|valu\w*|sell|selling|list my)\b/.test(q)) extra.push(["Request a valuation", function () { startLead("Selling a home", "I would like a free home valuation."); }]);
@@ -397,8 +491,10 @@
     P.hidden = false; fit(); L.setAttribute("aria-expanded", "true"); root.classList.add("on"); hideTease(); seen();
     if (!started) { started = true; say(ICE); icebreak(); } else settle();
     if (auto !== true) inp.focus();
+    preloadLK(); nzPrewarm();
   }
   function close() {
+    nzClose();
     P.hidden = true; L.setAttribute("aria-expanded", "false"); root.classList.remove("on", "engulf"); fit(); EN.hidden = true; remember(); L.focus();
   }
   /* Body scroll lock that also holds on iOS, and a panel height that follows the soft keyboard */
