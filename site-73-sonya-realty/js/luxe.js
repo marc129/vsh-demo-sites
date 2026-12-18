@@ -104,6 +104,7 @@
     var tk = null; pt.addEventListener("scroll", function () { clearTimeout(tk); tk = setTimeout(sync, 60); }, { passive: true });
     pt.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") { e.preventDefault(); slideTo(pi + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); slideTo(pi - 1); } });
     w.addEventListener("resize", sync); sync();
+    pg.forEach(function (p, k) { p.addEventListener("click", function () { slideTo(k); }); });
     /* auto advance: every 5.5s, loops to the first, stays still while the visitor touches, hovers or focuses, and when off screen */
     if (!reduce && sl.length > 1) {
       var timer = null, hold = 0, vis = false, resumeT = null;
