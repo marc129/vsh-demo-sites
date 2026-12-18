@@ -505,7 +505,8 @@
     var mic = node("button", "ai-vm", "Mute mic"); mic.type = "button"; mic.id = "ai-vmic";
     var end = node("button", "ai-ve", "End live session"); end.type = "button"; end.id = "ai-vend";
     bar.appendChild(mic); bar.appendChild(end);
-    st.appendChild(frame); st.appendChild(au); st.appendChild(cap); st.appendChild(bar);
+    var demo = node("p", "ai-vd", "Preview demo: live calls end after 1 minute here \u2014 full client sites support extended sessions.");
+    st.appendChild(frame); st.appendChild(au); st.appendChild(cap); st.appendChild(bar); st.appendChild(demo);
     P.insertBefore(st, log);
     mic.addEventListener("click", vidMic);
     end.addEventListener("click", function () { vidStop("text"); });

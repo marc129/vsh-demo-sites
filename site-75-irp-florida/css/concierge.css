@@ -173,3 +173,7 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 .ai-dock-a button{white-space:nowrap}
 @media (max-width:640px){.ai-dock-a button{padding:0 12px}.ai-dock-live{padding:0 14px}}
 @media (max-width:360px){.ai-dock-k{display:none}}
+
+/* Preview demo note under the live video controls */
+.ai-vd{margin:9px 0 0!important;text-align:center;font:400 12.5px/1.45 var(--sans);letter-spacing:.02em;color:rgba(245,239,230,.66)}
+@media (max-width:640px){.ai-vd{font-size:12px;margin-top:8px!important}}
