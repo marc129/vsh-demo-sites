@@ -323,13 +323,14 @@
      persona once it has an audio input, so no microphone permission is needed), type the question, and collect
      the persona's reply transcript. The conversation is ended right after, to free the account's single slot. */
   var LK = null;
-  function livekit() { if (!LK) LK = import("./livekit-client.esm.mjs"); return LK; }
+  /* Path is relative to the page URL, so it must include js/; a bare "./" 404s at the site root. */
+  function livekit() { if (!LK) LK = import(new URL("js/livekit-client.esm.mjs", d.baseURI).href); return LK; }
   function nuanceReply(res) {
     var room = null, conv = res.conversation_id;
     function endConv() {
       try { fetch(END, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversation_id: conv }), keepalive: true }).catch(function () {}); } catch (e) {}
     }
-    return livekit().then(function (lk) {
+    return livekit().catch(function (e) { endConv(); throw e; }).then(function (lk) {
       room = new lk.Room();
       var dec = new TextDecoder(), enc = new TextEncoder();
       var reply = "", started = false, audioDone = 0, lastChange = 0;
