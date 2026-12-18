@@ -523,9 +523,25 @@
     if (!VID.micReal) { b.textContent = "Mic unavailable"; b.disabled = true; return; }
     b.disabled = false; b.textContent = VID.micOn ? "Mute mic" : "Unmute mic"; b.setAttribute("aria-pressed", String(!VID.micOn));
   }
+  /* Unmute the held mic once the opening greeting ends. If the visitor pressed Mute during the greeting, leave it muted. */
+  function vidReleaseMic() {
+    clearTimeout(VID.holdTimer);
+    if (!VID.micHold) return;
+    VID.micHold = false;
+    var z = NZ; if (!z || !VID.micReal || !VID.micOn) return;
+    var pub = z.room.localParticipant.getTrackPublication && z.room.localParticipant.getTrackPublication("microphone");
+    var tr = pub && pub.track;
+    if (tr && tr.unmute) tr.unmute().catch(function () {});
+    else z.room.localParticipant.setMicrophoneEnabled(true).catch(function () {});
+  }
   function vidMic() {
     var z = NZ; if (!z || !VID.micReal) return;
     var want = !VID.micOn;
+    if (VID.micHold) {
+      VID.micOn = want; vidMicLabel();
+      if (want) return;
+      VID.micHold = false; clearTimeout(VID.holdTimer);
+    }
     z.room.localParticipant.setMicrophoneEnabled(want).then(function () { VID.micOn = want; vidMicLabel(); }, function () {});
     vidArmIdle();
   }
@@ -562,14 +578,16 @@
             z.spoken += ev.delta; vidCaption(z.spoken);
           }
         } else if (ev.type === "session.output_audio.done") {
+          if (VID.micHold && z.greeted) vidReleaseMic();
           var t2 = z.turn;
           if (t2) { t2.audioDone++; t2.last = Date.now(); t2.check(); } else z.capDone = Date.now();
         }
       });
       z.room.on(lk.RoomEvent.Disconnected, function () { z.closed = true; if (NZ === z) vidStop("closed"); });
       return z.room.connect(sess.livekit_url, sess.room_token).then(function () {
-        return z.room.localParticipant.setMicrophoneEnabled(true).then(function (pub) {
-          if (pub && pub.track) { VID.micReal = true; VID.micOn = true; return; }
+        /* Ask for the mic up front, then hold it muted until the opening greeting has finished so room noise or speaker bleed cannot cut her off. */
+        return z.room.localParticipant.setMicrophoneEnabled(true, { echoCancellation: true, noiseSuppression: true, autoGainControl: true }).then(function (pub) {
+          if (pub && pub.track) { VID.micReal = true; VID.micOn = true; if (z.video) { VID.micHold = true; return pub.track.mute(); } return; }
           throw new Error("no mic");
         }, function () { VID.micReal = false; VID.micOn = false; return vidSilent(z); });
       }).then(function () {
@@ -581,7 +599,12 @@
         });
       }).then(function () {
         /* The persona waits for the visitor to speak first, so ask it to open the conversation with a warm greeting. */
-        if (z.video) z.send({ type: "response.create", response: { instructions: "Open the conversation now with one short, warm, calm welcome to International Realty Plus of Tampa Bay, spoken slowly and unhurried, then ask whether they are looking to buy, sell, or explore Tampa Bay. One relaxed sentence or two, never rushed." } }).catch(function () {});
+        if (z.video && !z.greeted) {
+          z.greeted = true;
+          z.send({ type: "response.create", response: { instructions: "Give an energetic, happy, natural welcome right now in one smooth breath: greet them warmly to International Realty Plus and ask if they're looking to buy, sell, or explore Tampa Bay today. Say the full company name, International Realty Plus, and finish the whole greeting without stopping." } }).catch(function () {});
+          /* Safety net: release the mic after 9 seconds even if no end-of-speech event arrives. */
+          VID.holdTimer = setTimeout(vidReleaseMic, 9000);
+        } else if (!z.video) vidReleaseMic();
         return z;
       }, function (e) { try { z.room.disconnect(); } catch (x) {} endConv(z.conv); throw e; });
     });
@@ -625,7 +648,7 @@
     });
   }
   function vidStop(why) {
-    clearTimeout(VID.idle);
+    clearTimeout(VID.idle); clearTimeout(VID.holdTimer); VID.micHold = false;
     var wasStarting = VID.starting;
     VID.starting = false;
     clearTimeout(VID.tick);
