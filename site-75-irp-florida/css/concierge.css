@@ -108,3 +108,7 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 .ai-p:has(.ai-vid:not([hidden])) .ai-log{flex:1 1 0;min-height:40px}
 .ai-p:has(.ai-vid:not([hidden])) .ai-q{padding-bottom:10px}
 .ai-p:has(.ai-vid:not([hidden])) .ai-f{padding-top:10px;padding-bottom:10px}
+
+/* One-minute countdown beside LIVE */
+.ai-lt{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--cu2)}
+.ai-lt:empty{display:none}

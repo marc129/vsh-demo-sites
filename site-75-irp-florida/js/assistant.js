@@ -497,7 +497,7 @@
     var frame = node("div", "ai-vf");
     var v = d.createElement("video"); v.autoplay = true; v.playsInline = true; v.muted = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", "Live video concierge");
     var wait = node("p", "ai-vw", "Connecting you to the live concierge");
-    var badge = node("p", "ai-vl"); badge.appendChild(node("i")); badge.appendChild(d.createTextNode("Live"));
+    var badge = node("p", "ai-vl"); badge.appendChild(node("i")); badge.appendChild(d.createTextNode("Live")); var btime = node("span", "ai-lt", ""); badge.appendChild(btime);
     frame.appendChild(v); frame.appendChild(wait); frame.appendChild(badge);
     var au = d.createElement("audio"); au.autoplay = true; au.setAttribute("playsinline", ""); au.hidden = true;
     var cap = node("p", "ai-vc"); cap.setAttribute("aria-live", "polite");
@@ -509,7 +509,7 @@
     P.insertBefore(st, log);
     mic.addEventListener("click", vidMic);
     end.addEventListener("click", function () { vidStop("text"); });
-    VID.stage = st; VID.video = v; VID.audio = au; VID.cap = cap; VID.micBtn = mic; VID.wait = wait;
+    VID.stage = st; VID.video = v; VID.audio = au; VID.cap = cap; VID.micBtn = mic; VID.wait = wait; VID.badgeTime = btime;
   }
   function vidNote(text) {
     var old = log.querySelector(".ai-vn"); if (old) old.remove();
@@ -578,8 +578,20 @@
             else if (z.closed || Date.now() - t0 > 25000) { clearInterval(iv); reject(new Error("not started")); }
           }, 60);
         });
-      }).then(function () { return z; }, function (e) { try { z.room.disconnect(); } catch (x) {} endConv(z.conv); throw e; });
+      }).then(function () {
+        /* The persona waits for the visitor to speak first, so ask it to open the conversation with a warm greeting. */
+        if (z.video) z.send({ type: "response.create", response: { instructions: "Open the conversation now: warmly welcome the visitor to International Realty Plus of Tampa Bay, say you can help with buying, selling, property management or questions about the area, and ask how you can help. One or two short sentences." } }).catch(function () {});
+        return z;
+      }, function (e) { try { z.room.disconnect(); } catch (x) {} endConv(z.conv); throw e; });
     });
+  }
+  var LIMIT_MS = 60000, LIMIT_NOTE = "The one-minute live session has ended. You can keep chatting by text below, or call us at (813) 629-6954.";
+  function vidTick() {
+    if (!VID.on) return;
+    var left = Math.max(0, Math.ceil((LIMIT_MS - (Date.now() - VID.liveAt)) / 1000));
+    if (VID.badgeTime) VID.badgeTime.textContent = " \u00b7 " + Math.floor(left / 60) + ":" + (left % 60 < 10 ? "0" : "") + (left % 60);
+    if (left <= 0) { vidStop("limit"); return; }
+    VID.tick = setTimeout(vidTick, 250);
   }
   function vidStart() {
     if (VID.on || VID.starting || lead) return;
@@ -602,6 +614,7 @@
       if (!VID.starting) { try { z.room.disconnect(); } catch (e) {} endConv(z.conv); return; }
       NZ = z; VID.on = true; VID.starting = false; VID.conv = null;
       VID.stage.classList.remove("connecting"); vidMicLabel(); vidArmIdle();
+      VID.liveAt = Date.now(); clearTimeout(VID.tick); vidTick();
       w.IRP_VIDEO_LIVE = true;
     }, function (e) {
       if (!VID.starting) return;
@@ -614,6 +627,8 @@
     clearTimeout(VID.idle);
     var wasStarting = VID.starting;
     VID.starting = false;
+    clearTimeout(VID.tick);
+    if (VID.badgeTime) VID.badgeTime.textContent = "";
     if (wasStarting && VID.conv) { endConv(VID.conv); VID.conv = null; }
     var z = NZ;
     if (z && z.video) { NZ = null; z.closed = true; if (z.turn) z.turn.fail(new Error("closed")); try { z.room.disconnect(); } catch (e) {} endConv(z.conv); }
@@ -624,7 +639,8 @@
     }
     if (VID.liveBtn) { VID.liveBtn.textContent = "Talk Live"; VID.liveBtn.setAttribute("aria-pressed", "false"); }
     if (why === "idle" && wasOn) vidNote("The live session ended after a quiet moment. Press Talk Live to start again, or keep chatting by text.");
-    if (why === "closed" && wasOn) vidNote("The live session has ended. You can keep chatting by text below.");
+    if (why === "limit" && wasOn) vidNote(LIMIT_NOTE);
+    if (why === "closed" && wasOn) vidNote(VID.liveAt && Date.now() - VID.liveAt >= 50000 ? LIMIT_NOTE : "The live session has ended. You can keep chatting by text below.");
   }
   /* Typed question while the avatar is live: the persona answers aloud, captions and the bubble stream together. */
   function vidAsk(t, st) {
