@@ -580,7 +580,7 @@
         });
       }).then(function () {
         /* The persona waits for the visitor to speak first, so ask it to open the conversation with a warm greeting. */
-        if (z.video) z.send({ type: "response.create", response: { instructions: "Open the conversation now with a bright, warm, smiling welcome, as if you are delighted to see the visitor: greet them to International Realty Plus of Tampa Bay, mention you are happy to help with buying, selling, property management or questions about the area, and ask how you can help today. Sound upbeat and natural, not scripted. One or two short sentences." } }).catch(function () {});
+        if (z.video) z.send({ type: "response.create", response: { instructions: "Open the conversation now with one short, warm, calm welcome to International Realty Plus of Tampa Bay, spoken slowly and unhurried, then ask whether they are looking to buy, sell, or explore Tampa Bay. One relaxed sentence or two, never rushed." } }).catch(function () {});
         return z;
       }, function (e) { try { z.room.disconnect(); } catch (x) {} endConv(z.conv); throw e; });
     });
