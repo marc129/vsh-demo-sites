@@ -10,7 +10,7 @@
   var lenis = null;
   if (w.Lenis && !reduce) {
     try {
-      lenis = new w.Lenis({ lerp: 0.09, smoothWheel: true, syncTouch: false });
+      lenis = new w.Lenis({ lerp: 0.16, smoothWheel: true, syncTouch: false });
       var raf = function (t) { lenis.raf(t); w.requestAnimationFrame(raf); };
       w.requestAnimationFrame(raf);
     } catch (e) { lenis = null; }
@@ -166,6 +166,16 @@
     setTimeout(function () { if (!alive) showAll(); }, 2500);
     w.addEventListener("beforeprint", showAll);
   } else showAll();
+
+  /* Service photographs are hover/tap reveals below the fold: fetch them only when the services list is near, not during first load */
+  var bgs = all("[data-bg]");
+  function paintBg() { bgs.forEach(function (e) { e.style.backgroundImage = 'url("' + e.getAttribute("data-bg") + '")'; }); bgs = []; }
+  if (bgs.length) {
+    var svList = bgs[0].closest("ul, ol, section") || bgs[0];
+    if ("IntersectionObserver" in w) { var bgIO = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { bgIO.disconnect(); paintBg(); } }, { rootMargin: "800px 0px" }); bgIO.observe(svList); }
+    else paintBg();
+    w.addEventListener("beforeprint", paintBg);
+  }
 
   w.VT_READY = true;
 })();

@@ -163,7 +163,7 @@ html.menu-on .bar{background:none;-webkit-backdrop-filter:none;backdrop-filter:n
 .sv-ph::before,.sv-ph::after{content:"";position:absolute;inset:0}
 .sv-ph::before{background:inherit;filter:grayscale(1) sepia(.35) saturate(1.2) brightness(.8)}
 .sv-ph::after{background:linear-gradient(90deg,rgba(6,10,17,.62),rgba(6,10,17,.8) 60%,rgba(6,10,17,.9))}
-.sv-a{background-image:url(../assets/img/tampa-skyline.webp);background-position:50% 34%}.sv-b{background-image:url(../assets/img/skyway-fog-hd.webp);background-position:50% 58%}.sv-c{background-image:url(../assets/img/skyway-pier.webp);background-position:50% 36%}.sv-d{background-image:url(../assets/img/tampa-night.webp);background-position:40% 66%}.sv-e{background-image:url(../assets/img/skyway-b.webp);background-size:190% auto;background-position:100% 40%}
+.sv-a{background-position:50% 34%}.sv-b{background-position:50% 58%}.sv-c{background-position:50% 36%}.sv-d{background-position:40% 66%}.sv-e{background-size:190% auto;background-position:100% 40%}
 @media (hover:hover){.sv:hover{color:var(--on)}.sv:hover .sv-ph{clip-path:inset(0)}.sv:hover .sv-n{color:var(--br);transform:translateX(.06em)}.sv:hover h3{transform:translateX(14px)}.sv:hover .sv-t p{color:var(--on2)}.sv:hover .sv-t .sv-l{color:var(--on)}}
 /* the same reveal without a mouse: on touch the row at reading height opens (vt.js), and from the keyboard the focused one does */
 .sv.lit{color:var(--on)}.sv.lit .sv-ph{clip-path:inset(0)}.sv.lit .sv-n{color:var(--br)}.sv.lit .sv-t p{color:var(--on2)}.sv.lit .sv-t .sv-l{color:var(--on)}

@@ -7,7 +7,7 @@
 
   /* Lenis smooth scroll; plain scrolling when motion is reduced */
   var lenis = null;
-  if (w.Lenis && !reduce) lenis = new w.Lenis({ lerp: 0.085, smoothWheel: true });
+  if (w.Lenis && !reduce) lenis = new w.Lenis({ lerp: 0.16, smoothWheel: true });
   function go(target, done) {
     var el = typeof target === "string" ? d.querySelector(target) : target; if (!el) return;
     var top = el.id === "hero" ? 0 : el.getBoundingClientRect().top + w.scrollY;

@@ -463,8 +463,6 @@
       return nzFresh(body).then(function (z2) { return nzTurn(z2, t, st); });
     }).then(function (text) { armIdle(); return text; });
   }
-  ["pointerenter", "focus", "touchstart"].forEach(function (evn) { L.addEventListener(evn, preloadLK, { passive: true }); });
-  inp.addEventListener("focus", preloadLK);
   w.addEventListener("pagehide", function () { vidStop("unload"); nzClose(); });
   w.addEventListener("beforeunload", function () { vidStop("unload"); nzClose(); });
   d.addEventListener("visibilitychange", function () { if (d.visibilityState === "hidden") { vidStop("hidden"); nzClose(); } });
@@ -490,7 +488,6 @@
     var lb = node("button", "ai-live", "Talk Live"); lb.type = "button"; lb.id = "ai-live";
     lb.setAttribute("aria-pressed", "false");
     hd.insertBefore(lb, X); VID.liveBtn = lb;
-    lb.addEventListener("mouseenter", preloadLK); lb.addEventListener("focus", preloadLK);
     lb.addEventListener("click", function () { if (VID.on || VID.starting) vidStop("text"); else vidStart(); });
 
     var st = node("div", "ai-vid"); st.id = "ai-vid"; st.hidden = true;
@@ -706,7 +703,6 @@
     P.hidden = false; fit(); L.setAttribute("aria-expanded", "true"); root.classList.add("on"); hideTease(); seen();
     if (!started) { started = true; say(ICE); icebreak(); } else settle();
     if (auto !== true) inp.focus();
-    preloadLK();
   }
   function close() {
     vidStop("close"); nzClose();
@@ -772,6 +768,8 @@
   function exitOk() { return !(exitFired || ss("irp-ai-exit") || ss("irp-lead") || drawerOpen() || !P.hidden || Date.now() - t0 < 5000); }
   function fireExit() { if (!exitOk()) return; exitFired = true; ss("irp-ai-exit", "1"); if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); engulf(); }
   var fine = w.matchMedia("(hover: hover) and (pointer: fine)");
+  /* Phones: never cover the page on a scroll back up; offer the teaser card instead, once */
+  function phoneExit() { if (!exitOk() || invited || ss("irp-ai-seen") || ss("irp-ai-closed")) return; exitFired = true; ss("irp-ai-exit", "1"); T.hidden = false; seen(); }
   d.addEventListener("mouseout", function (e) { if (!e.relatedTarget && e.clientY <= 4 && fine.matches) fireExit(); });
   /* Phones have no cursor: past 25% of the page, one clear scroll up of a full screen height counts as leaving */
   var lastY = w.scrollY, turnY = lastY, deepest = 0;
@@ -781,7 +779,7 @@
     deepest = Math.max(deepest, y / max);
     if (y > lastY + 2) turnY = y;
     lastY = y;
-    if (!fine.matches && w.matchMedia("(max-width: 1024px)").matches && deepest >= 0.25 && turnY - y >= w.innerHeight) { turnY = y; fireExit(); }
+    if (!fine.matches && w.matchMedia("(max-width: 1024px)").matches && deepest >= 0.25 && turnY - y >= w.innerHeight) { turnY = y; phoneExit(); }
   }, { passive: true });
   d.addEventListener("click", function (e) {
     var b = e.target.closest("[data-chat]"), t = b && b.getAttribute("data-chat"); if (!b) return;
@@ -793,7 +791,6 @@
   var dockLive = $("ai-dock-live"), dockText = $("ai-dock-text");
   if (dockText) dockText.addEventListener("click", function () { if (P.hidden) open(); });
   if (dockLive) {
-    ["pointerenter", "focus", "touchstart"].forEach(function (evn) { dockLive.addEventListener(evn, preloadLK, { passive: true }); });
     dockLive.addEventListener("click", function () { if (P.hidden) open(); if (!VID.on && !VID.starting) vidStart(); });
   }
 })();

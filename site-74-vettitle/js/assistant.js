@@ -387,6 +387,8 @@
     exitFired = true; ss("vt-ai-exit", "1"); opener = null; engulf();
   }
   d.addEventListener("mouseout", function (e) { if (!e.relatedTarget && e.clientY <= 4 && fine.matches) fireExit(); });
+  /* Phones: never cover the page on a scroll back up; offer the teaser card instead, once */
+  function phoneExit() { if (exitFired || !P.hidden || drawerOpen() || Date.now() - t0 < 5000 || ss("vt-ai-exit") || ss("vt-lead") || ss("vt-ai-closed")) return; exitFired = true; ss("vt-ai-exit", "1"); if (!ss("vt-ai-seen")) { invited = true; T.hidden = false; ss("vt-ai-seen", "1"); } }
   d.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a[href^='#']")) navAt = Date.now(); }, true);
   w.addEventListener("scroll", function () {
     var y = w.scrollY, max = d.documentElement.scrollHeight - w.innerHeight;
@@ -395,7 +397,7 @@
     if (y / max >= 0.8) invite();
     if (y > lastY + 2 || Date.now() - navAt < 2500) turnY = y;
     lastY = y;
-    if (!fine.matches && deepest >= 0.25 && turnY - y >= w.innerHeight) { turnY = y; fireExit(); }
+    if (!fine.matches && deepest >= 0.25 && turnY - y >= w.innerHeight) { turnY = y; phoneExit(); }
   }, { passive: true });
 
   /* ---- Live video concierge (Nuance Live, voice and video), ported from the IRP build ----
@@ -426,7 +428,6 @@
     var lb = node("button", "ai-live", "Talk Live"); lb.type = "button"; lb.id = "ai-live";
     lb.setAttribute("aria-pressed", "false");
     hd.insertBefore(lb, X); VID.liveBtn = lb;
-    lb.addEventListener("mouseenter", preloadLK); lb.addEventListener("focus", preloadLK);
     lb.addEventListener("click", function () { if (VID.on || VID.starting) vidStop("text"); else vidStart(); });
 
     var st = node("div", "ai-vid"); st.id = "ai-vid"; st.hidden = true;
@@ -678,7 +679,6 @@
   var dockLive = $("ai-dock-live"), dockText = $("ai-dock-text");
   if (dockText) dockText.addEventListener("click", function () { if (P.hidden) open(); });
   if (dockLive) {
-    ["pointerenter", "focus", "touchstart"].forEach(function (evn) { dockLive.addEventListener(evn, preloadLK, { passive: true }); });
     dockLive.addEventListener("click", function () { if (P.hidden) open(); if (!VID.on && !VID.starting) vidStart(); });
   }
   w.addEventListener("pagehide", function () { vidStop("unload"); });
