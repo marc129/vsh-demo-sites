@@ -101,8 +101,10 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 .ai-live,.ai-vb button{color:#f5efe6;border-color:rgba(216,178,122,.8)}
 .ai-live:hover,.ai-vb button:hover:not(:disabled){color:var(--ob)}
 .ai-vb button:disabled{color:#f5efe6}
-.ai-p:has(.ai-vid:not([hidden])) .ai-vid{flex:0 1 auto;min-height:0;padding:12px 22px 10px}
-.ai-p:has(.ai-vid:not([hidden])) .ai-vf{height:clamp(150px,27vh,250px);width:auto;aspect-ratio:4/5;max-height:none}
+.ai-p:has(.ai-vid:not([hidden])) .ai-vid{flex:none;padding:10px 22px 8px}
+.ai-p:has(.ai-vid:not([hidden])) .ai-vf{height:clamp(100px,16vh,170px);width:auto;aspect-ratio:4/5;max-height:none}
 .ai-p:has(.ai-vid:not([hidden])) .ai-vc{margin-top:8px!important;font-size:16px}
 .ai-p:has(.ai-vid:not([hidden])) .ai-vb{margin-top:8px}
-.ai-p:has(.ai-vid:not([hidden])) .ai-log{flex:1 1 0;min-height:64px}
+.ai-p:has(.ai-vid:not([hidden])) .ai-log{flex:1 1 0;min-height:40px}
+.ai-p:has(.ai-vid:not([hidden])) .ai-q{padding-bottom:10px}
+.ai-p:has(.ai-vid:not([hidden])) .ai-f{padding-top:10px;padding-bottom:10px}
