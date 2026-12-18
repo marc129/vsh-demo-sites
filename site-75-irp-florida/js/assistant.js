@@ -1,5 +1,8 @@
-/* International Realty Plus AI concierge. Live replies come from a Cloudflare Workers AI concierge grounded on
-   IRP's published facts (same pattern as Ben Getman / Sonya Realty). The scripted answers from js/irp-facts.js are
+/* International Realty Plus AI concierge. Live replies come from Nuance Labs (Nuance Live), reached through the
+   irp-ai-concierge Cloudflare Worker, which holds the Nuance API key as a secret and opens a Nuance conversation
+   grounded on IRP's published facts. The page joins that conversation, sends the typed question and shows the
+   persona's reply text. If Nuance is unavailable, the Worker's Cloudflare Workers AI concierge answers instead, and
+   the scripted answers from js/irp-facts.js are only the offline fallback when both live requests fail. The scripted answers from js/irp-facts.js are
    only the offline fallback, used when the live request truly fails. Desktop exit intent opens the same live thread
    as a full-page takeover with a short welcome and quick starters. Requests still reach the office by email or phone. */
 (function () {
@@ -12,6 +15,8 @@
   var lead = null, started = false, busy = false, anchor = null, HINT = inp.placeholder;
   var ICE = "Welcome to International Realty Plus. Are you buying or selling?";
   var API = "https://irp-ai-concierge.opensignal-tracker.workers.dev/chat";
+  var END = "https://irp-ai-concierge.opensignal-tracker.workers.dev/end";
+  var provider = null;
   var hist = [], liveOK = 0;
   var EXIT_LINE = "Before you go: ask me anything about buying, selling, neighborhoods or property management in Tampa Bay, and Dwight or an agent can follow up personally. What would you like to know?";
 
@@ -287,20 +292,88 @@
     for (var i = 0; i < 3; i++) dd.appendChild(node("i"));
     log.appendChild(dd); log.scrollTop = log.scrollHeight;
     var ctl = w.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: hist.slice(-8), context: (root.classList.contains("engulf") ? "Exit intent takeover. " : "") + d.title }),
-      signal: ctl ? ctl.signal : undefined })
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 75000);
+    var body = { messages: hist.slice(-8), context: (root.classList.contains("engulf") ? "Exit intent takeover. " : "") + d.title };
+    function workersAI(b) {
+      return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b), signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (res) { return { text: res && res.reply, provider: (res && res.provider) || "workers-ai" }; });
+    }
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (res) {
+        if (res && res.provider === "nuance" && res.livekit_url) {
+          return nuanceReply(res).then(function (text) { return { text: text, provider: "nuance" }; },
+            function () { var b = {}; for (var k in body) b[k] = body[k]; b.provider = "workers-ai"; return workersAI(b); });
+        }
+        return { text: res && res.reply, provider: (res && res.provider) || "workers-ai" };
+      })
+      .then(function (res) {
         clearTimeout(timer); dd.remove(); busy = false;
-        var text = String(res && res.reply || "").replace(/\s*[\u2014\u2013]\s*/g, ", ").trim();
+        var text = String(res && res.text || "").replace(/\s*[\u2014\u2013]\s*/g, ", ").trim();
         if (!text) throw new Error("empty");
+        provider = res.provider; w.IRP_AI_PROVIDER = provider;
         liveOK++; hist.push({ role: "assistant", content: text });
         say(text.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean));
         afterLive(t);
       })
       .catch(function () { clearTimeout(timer); dd.remove(); busy = false; hist.pop(); answer(t); });
+  }
+  /* Nuance Live: join the conversation the Worker opened, publish a silent audio track (Nuance starts the
+     persona once it has an audio input, so no microphone permission is needed), type the question, and collect
+     the persona's reply transcript. The conversation is ended right after, to free the account's single slot. */
+  var LK = null;
+  function livekit() { if (!LK) LK = import("./livekit-client.esm.mjs"); return LK; }
+  function nuanceReply(res) {
+    var room = null, conv = res.conversation_id;
+    function endConv() {
+      try { fetch(END, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversation_id: conv }), keepalive: true }).catch(function () {}); } catch (e) {}
+    }
+    return livekit().then(function (lk) {
+      room = new lk.Room();
+      var dec = new TextDecoder(), enc = new TextEncoder();
+      var reply = "", started = false, audioDone = 0, lastChange = 0;
+      room.on(lk.RoomEvent.DataReceived, function (payload, p, k, topic) {
+        var ev; try { ev = JSON.parse(dec.decode(payload)); } catch (e) { return; }
+        if (topic === "clock-sync") {
+          if (ev.type === "clock_sync_ping") room.localParticipant.publishData(enc.encode(JSON.stringify({ type: "clock_sync_pong", seq: ev.seq, t0: ev.t0, t1: Date.now() / 1000, t2: Date.now() / 1000 })), { reliable: true, topic: topic });
+          return;
+        }
+        if (ev.type === "session.started") started = true;
+        if (ev.type === "session.output_transcript.delta") { reply += ev.delta; lastChange = Date.now(); }
+        if (ev.type === "session.output_audio.done") audioDone++;
+      });
+      function waitFor(fn, ms) {
+        return new Promise(function (resolve, reject) {
+          var t0 = Date.now(), iv = setInterval(function () {
+            if (fn()) { clearInterval(iv); resolve(); } else if (Date.now() - t0 > ms) { clearInterval(iv); reject(new Error("timeout")); }
+          }, 150);
+        });
+      }
+      return room.connect(res.livekit_url, res.room_token).then(function () {
+        var ctx = new (w.AudioContext || w.webkitAudioContext)();
+        var dst = ctx.createMediaStreamDestination(), g = ctx.createGain(), o = ctx.createOscillator();
+        g.gain.value = 0; o.connect(g); g.connect(dst); o.start();
+        var go = function () { return room.localParticipant.publishTrack(dst.stream.getAudioTracks()[0], { source: "microphone" }); };
+        return ctx.state === "suspended" ? ctx.resume().then(go, go) : go();
+      }).then(function () { return waitFor(function () { return started; }, 25000); })
+      .then(function () {
+        var send = function (e) { return room.localParticipant.publishData(enc.encode(JSON.stringify(e)), { reliable: true, topic: "nuance_live" }); };
+        return send({ type: "response.item.create", item: { type: "message", role: "user", content: String(res.question || "") } })
+          .then(function () { return send({ type: "response.create" }); });
+      }).then(function () {
+        return new Promise(function (resolve, reject) {
+          var t0 = Date.now(), iv = setInterval(function () {
+            var finished = reply.trim() && audioDone > 0 && Date.now() - lastChange > 2200;
+            if (finished || Date.now() - t0 > 35000) {
+              clearInterval(iv);
+              if (reply.trim()) resolve(reply.trim()); else reject(new Error("no reply"));
+            }
+          }, 200);
+        });
+      }).then(function (text) { try { room.disconnect(); } catch (e) {} endConv(); return text; },
+        function (e) { try { room.disconnect(); } catch (x) {} endConv(); throw e; });
+    });
   }
   function afterLive(t) {
     var q = t.toLowerCase(), extra = [];
