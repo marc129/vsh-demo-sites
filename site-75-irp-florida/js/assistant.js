@@ -752,4 +752,10 @@
   w.IRP_AI = { open: open, close: close, engulf: engulf, send: userAsk, api: API };
   w.IRPChat = w.IRP_AI;
   vidBuild();
+  var dockLive = $("ai-dock-live"), dockText = $("ai-dock-text");
+  if (dockText) dockText.addEventListener("click", function () { if (P.hidden) open(); });
+  if (dockLive) {
+    ["pointerenter", "focus", "touchstart"].forEach(function (evn) { dockLive.addEventListener(evn, preloadLK, { passive: true }); });
+    dockLive.addEventListener("click", function () { if (P.hidden) open(); if (!VID.on && !VID.starting) vidStart(); });
+  }
 })();

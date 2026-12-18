@@ -112,3 +112,41 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 /* One-minute countdown beside LIVE */
 .ai-lt{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--cu2)}
 .ai-lt:empty{display:none}
+
+/* Floating Live Concierge dock: replaces the round launcher so Talk Live is the first thing a visitor sees */
+.ai-l{display:none!important}
+.ai-dock{position:absolute;right:0;bottom:0;width:min(330px,calc(100vw - 28px));padding:18px 18px 16px;background:linear-gradient(160deg,rgba(29,68,58,.94),rgba(9,20,18,.97) 55%);-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);border:1px solid rgba(200,139,89,.6);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(245,241,234,.14);animation:aiIn .8s var(--ease)}
+.ai.on .ai-dock{display:none}
+.ai-dock-k{display:flex;align-items:center;gap:9px;margin:0;font:500 11.5px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--cu2)}
+.ai-dock-k i{position:relative;width:8px;height:8px;border-radius:50%;background:#e07a4f;box-shadow:0 0 0 3px rgba(224,122,79,.22)}
+.ai-dock-k i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(224,122,79,.7);animation:aiLivePulse 2.2s var(--ease) infinite}
+@keyframes aiLivePulse{0%{opacity:.9;transform:scale(.7)}80%,100%{opacity:0;transform:scale(1.7)}}
+.ai-dock-t{margin:10px 0 14px!important;font:400 22px/1.2 var(--dis);color:var(--iv)}
+.ai-dock-a{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}
+.ai-dock-a button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 12px;font:500 12.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;transition:background .3s,color .3s,border-color .3s,transform .3s}
+.ai-dock-live{background:var(--cu);color:var(--ob);border:1px solid var(--cu)}
+.ai-dock-live svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.ai-dock-live:hover{background:var(--cu2);border-color:var(--cu2);transform:translateY(-1px)}
+.ai-dock-text{border:1px solid rgba(245,239,230,.45);color:#f5efe6}
+.ai-dock-text:hover{background:rgba(245,239,230,.12);border-color:#f5efe6}
+.ai-tease{bottom:calc(100% + 172px)}
+@media (max-width:640px){.ai-dock{width:min(310px,calc(100vw - 24px));padding:15px 14px 14px}.ai-dock-t{font-size:20px}.ai-tease{bottom:calc(100% + 160px)}}
+
+/* Live video stage: full width of the desk, tall and prominent */
+.ai-p:has(.ai-vid:not([hidden])) .ai-vid{padding:12px 16px 10px}
+.ai-p:has(.ai-vid:not([hidden])) .ai-vf,.ai.engulf .ai-p:has(.ai-vid:not([hidden])) .ai-vf{width:100%;height:clamp(220px,34vh,300px);aspect-ratio:auto;max-height:none}
+.ai-vf video{object-fit:cover;object-position:50% 30%}
+.ai-vw{left:24px;right:24px;top:50%;bottom:auto;transform:translateY(-50%);font-size:clamp(19px,2vw,23px);line-height:1.3;padding:0 6px}
+.ai-vid.connecting .ai-vw::after{margin-top:14px}
+.ai-live{background:var(--cu);color:var(--ob)!important;border-color:var(--cu);font-weight:600}
+.ai-live::before{background:var(--ob)}
+.ai-live:hover{background:var(--cu2);border-color:var(--cu2)}
+.ai-live[aria-pressed="true"]{background:transparent;color:#f5efe6!important;border-color:rgba(245,239,230,.55)}
+.ai-live[aria-pressed="true"]::before{background:#f5efe6}
+@media (max-width:640px){.ai-p:has(.ai-vid:not([hidden])) .ai-vf{height:clamp(220px,36vh,320px)}}
+@media (max-height:720px){.ai-p:has(.ai-vid:not([hidden])) .ai-vf{height:clamp(180px,30vh,240px)}}
+
+/* While live, the desk uses the full viewport height and the quick-start chips give way to the conversation */
+@media (min-width:641px){.ai-p:has(.ai-vid:not([hidden])){height:calc(100vh - 2*clamp(14px,2vw,28px));height:calc(100dvh - 2*clamp(14px,2vw,28px))}}
+.ai-p:has(.ai-vid:not([hidden])) .ai-q{display:none}
+.ai-vid.has-video .ai-vw{visibility:hidden}
