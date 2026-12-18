@@ -171,7 +171,7 @@ a[href^="tel:"]{white-space:nowrap}
 .ar .fr::after,.pan-sc{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(9,20,18,.9) 0,rgba(9,20,18,.44) 30%,rgba(9,20,18,0) 62%)}
 .ar .par{scale:1;transition:scale 1.900s var(--ease)}.ar:hover .par{scale:1.06}
 .nb-a:not(.nb-b) .ar-l .par{filter:saturate(.7) brightness(.82) contrast(1.1)}.st-f .par{filter:saturate(.84) contrast(1.06) brightness(.95)}
-.g-river .par{filter:saturate(.42) brightness(.62) contrast(1.22) sepia(.2)}.g-palm .par{filter:saturate(.6) brightness(.8) contrast(1.12) sepia(.16)}.g-walk .par{filter:saturate(.7) brightness(.78) contrast(1.12) sepia(.14)}
+.g-river .par{filter:saturate(.95) brightness(.97) contrast(1.04)}.g-palm .par{filter:saturate(.6) brightness(.8) contrast(1.12) sepia(.16)}.g-walk .par{filter:saturate(.7) brightness(.78) contrast(1.12) sepia(.14)}
 .ar-t{position:absolute;left:clamp(20px,2.300vw,44px);right:clamp(20px,2.300vw,44px);bottom:0;z-index:1;padding-bottom:clamp(20px,2.200vw,42px);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 30px;pointer-events:none}
 .ar h3{font-size:clamp(46px,7.400vw,158px);line-height:.95;letter-spacing:-.03em}
 .ar-s h3{font-size:clamp(42px,4.300vw,90px)}
