@@ -1,5 +1,7 @@
-/* International Realty Plus concierge. Runs entirely in the page: it answers from js/irp-facts.js and hands
-   requests to the office by email or phone. No network calls. Ids and behavior follow the Sonya Realty pattern. */
+/* International Realty Plus AI concierge. Live replies come from a Cloudflare Workers AI concierge grounded on
+   IRP's published facts (same pattern as Ben Getman / Sonya Realty). The scripted answers from js/irp-facts.js are
+   only the offline fallback, used when the live request truly fails. Desktop exit intent opens the same live thread
+   as a full-page takeover with a short welcome and quick starters. Requests still reach the office by email or phone. */
 (function () {
   "use strict";
   var d = document, w = window, F = w.IRP_FACTS;
@@ -9,6 +11,9 @@
   var O = F.office, TEL = "tel:" + O.tel, calm = w.matchMedia("(prefers-reduced-motion: reduce)");
   var lead = null, started = false, busy = false, anchor = null, HINT = inp.placeholder;
   var ICE = "Welcome to International Realty Plus. Are you buying or selling?";
+  var API = "https://irp-ai-concierge.opensignal-tracker.workers.dev/chat";
+  var hist = [], liveOK = 0;
+  var EXIT_LINE = "Before you go: ask me anything about buying, selling, neighborhoods or property management in Tampa Bay, and Dwight or an agent can follow up personally. What would you like to know?";
 
   /* ---- Messages ---- */
   function node(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -51,11 +56,16 @@
     list.forEach(function (c) {
       if (typeof c[1] === "string") { Q.appendChild(link({ t: c[0], h: c[1] }, "ai-c")); return; }
       var b = node("button", "ai-c", c[0]); b.type = "button";
-      b.addEventListener("click", function () { if (busy) return; say(c[0], "me"); log.focus({ preventScroll: true }); reply(c[1]); });
+      b.addEventListener("click", function () {
+        if (busy) return;
+        if (!lead && !isLocal(c[0])) { userAsk(c[0]); return; }
+        say(c[0], "me"); log.focus({ preventScroll: true }); reply(c[1]);
+      });
       Q.appendChild(b);
     });
     settle();
   }
+  function isLocal(label) { return /^(send dwight a note|request a valuation|finish in the request form|cancel|skip|more topics)/i.test(label); }
   function hint(text, auto) { inp.placeholder = text || HINT; inp.setAttribute("autocomplete", auto || "off"); }
 
   /* ---- Topics ---- */
@@ -265,8 +275,39 @@
   }
   form.addEventListener("submit", function (e) {
     e.preventDefault(); var t = inp.value.trim(); if (!t || busy) return;
-    inp.value = ""; say(t, "me"); reply(function () { if (lead) leadInput(t); else answer(t); });
+    inp.value = "";
+    if (lead) { say(t, "me"); return reply(function () { leadInput(t); }); }
+    userAsk(t);
   });
+  function userAsk(t) {
+    if (busy) return;
+    say(t, "me"); hist.push({ role: "user", content: t });
+    busy = true; Q.textContent = "";
+    var dd = node("div", "ai-m ai-bot ai-typing"); dd.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 3; i++) dd.appendChild(node("i"));
+    log.appendChild(dd); log.scrollTop = log.scrollHeight;
+    var ctl = w.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: hist.slice(-8), context: (root.classList.contains("engulf") ? "Exit intent takeover. " : "") + d.title }),
+      signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (res) {
+        clearTimeout(timer); dd.remove(); busy = false;
+        var text = String(res && res.reply || "").replace(/\s*[\u2014\u2013]\s*/g, ", ").trim();
+        if (!text) throw new Error("empty");
+        liveOK++; hist.push({ role: "assistant", content: text });
+        say(text.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean));
+        afterLive(t);
+      })
+      .catch(function () { clearTimeout(timer); dd.remove(); busy = false; hist.pop(); answer(t); });
+  }
+  function afterLive(t) {
+    var q = t.toLowerCase(), extra = [];
+    if (/\b(worth|valu\w*|sell|selling|list my)\b/.test(q)) extra.push(["Request a valuation", function () { startLead("Selling a home", "I would like a free home valuation."); }]);
+    if (/\b(listings?|for sale|homes?|houses?|condos?)\b/.test(q)) extra.push(["Search live listings", F.links.search]);
+    offer("", extra.concat([["Looking to buy", buying], ["Thinking of selling", selling]]));
+  }
 
   /* ---- Opening and closing ---- */
   var EN = $("ai-en"), BACK = $("ai-back"), T = $("ai-tease");
@@ -301,9 +342,13 @@
     b.position = b.top = b.left = b.right = b.width = ""; w.scrollTo({ top: y, behavior: "instant" }); if (w.IRP && w.IRP.lenis) w.IRP.lenis.start();
   }
   function engulf() {
-    var first = !started;
     root.classList.add("engulf"); EN.hidden = false; open(true);
-    if (lead) ask(); else if (!first) { say("Before you go, is there anything else I can help with?"); icebreak(); }
+    if (lead) ask();
+    else {
+      say(EXIT_LINE); hist.push({ role: "assistant", content: EXIT_LINE });
+      chips([["Request a free valuation", function () { startLead("Selling a home", "I would like a free home valuation."); }], ["Looking to buy", buying],
+        ["Thinking of selling", selling], ["Areas and prices", areas]]);
+    }
     BACK.focus();
   }
   phone.addEventListener("change", function () { if (!P.hidden) fit(); });
@@ -324,7 +369,7 @@
   $("ai-tq").textContent = ICE;
   STARTERS.forEach(function (c) {
     var b = node("button", "ai-c", c[0]); b.type = "button";
-    b.addEventListener("click", function () { open(true); say(c[0], "me"); log.focus({ preventScroll: true }); reply(c[1]); });
+    b.addEventListener("click", function () { open(true); if (lead) lead = null; userAsk(c[0]); });
     $("ai-tc").appendChild(b);
   });
   $("ai-tx").addEventListener("click", function () { hideTease(); remember(); L.focus(); });
@@ -355,7 +400,8 @@
   }, { passive: true });
   d.addEventListener("click", function (e) {
     var b = e.target.closest("[data-chat]"), t = b && b.getAttribute("data-chat"); if (!b) return;
-    open(); if (t && !busy) { lead = null; hint(); say(t, "me"); log.focus({ preventScroll: true }); reply(function () { answer(t); }); }
+    open(); if (t && !busy) { lead = null; hint(); userAsk(t); }
   });
-  w.IRP_AI = { open: open, close: close, engulf: engulf };
+  w.IRP_AI = { open: open, close: close, engulf: engulf, send: userAsk, api: API };
+  w.IRPChat = w.IRP_AI;
 })();

@@ -91,7 +91,7 @@ window.VT_FACTS = {
     complaint: ["I’m sorry to hear that. The direct line for complaints is [(813) 629-6954](brandon). I can also help you write to the team."],
     advice: ["I can’t give legal or tax advice. Your own legal and tax advisors can evaluate your situation.",
       "I can share general 1031 exchange information, or help you write to the team."],
-    privacy: ["This chat runs in your browser and doesn’t send your messages anywhere. If we prepare a note together, it goes out only when you send the email yourself.",
+    privacy: ["Messages you type here are sent to VetTitle’s AI concierge so it can reply. Please don’t share account, card, routing, or Social Security numbers. If we prepare a note together, it goes out only when you send the email yourself.",
       "For deposits, Veterans Title ePay is encrypted and never asks you to share routing or account numbers."],
     who: ["I’m VetTitle’s website concierge, an automated assistant. I answer from VetTitle’s published information and can help you reach the team."]
   }

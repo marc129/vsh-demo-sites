@@ -1,5 +1,8 @@
-/* VetTitle concierge: answers only from VT_FACTS, then prepares an email to the team.
-   There is no backend, so nothing leaves the page until the visitor sends that email. */
+/* VetTitle AI concierge. Live replies come from a Cloudflare Workers AI concierge grounded on VetTitle's
+   published facts (same pattern as Ben Getman / Sonya Realty). The scripted answers from VT_FACTS are only
+   the offline fallback, used when the live request truly fails. Desktop exit intent opens the same live
+   thread as a full-page takeover with a short welcome and quick starters. A prepared note to the team is
+   still an email the visitor sends. */
 (function () {
   "use strict";
   var d = document, w = window, F = w.VT_FACTS, root = d.getElementById("ai");
@@ -11,6 +14,9 @@
   var phone = w.matchMedia("(max-width: 640px)"), fine = w.matchMedia("(hover: hover) and (pointer: fine)"), reduce = w.matchMedia("(prefers-reduced-motion: reduce)");
   var lead = null, started = false, opener = null, firstBot = null, wait = null, onYes = null;
   var ICE = "Hello, and welcome to VetTitle. Are you buying, selling, refinancing, or planning a 1031 exchange?";
+  var API = "https://vettitle-ai-concierge.opensignal-tracker.workers.dev/chat";
+  var hist = [], aiBusy = false, liveOK = 0;
+  var EXIT_LINE = "Before you go: I can answer questions about your closing, refinance or 1031 exchange right here, and the team can follow up with you personally. What would you like to know?";
 
   /* Messages. Facts may carry [label](key) links; anything the visitor typed is passed as {raw} and never parsed. */
   function node(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -49,7 +55,12 @@
   function flush() { if (!wait) return; var x = wait; wait = null; clearTimeout(x.id); x.dots.remove(); x.fn(); }
 
   /* Chips: [label, action, runNow] or a {t, h} link */
-  function press(c) { flush(); say({ raw: c[0] }, "me"); if (c[2]) c[1](); else later(function () { c[1](); }); }
+  function isLocal(label) { return /^(write to|yes, please|copy the note|cancel|skip|no, that)/i.test(label); }
+  function press(c) {
+    flush();
+    if (!lead && !isLocal(c[0])) return userAsk(c[0]);
+    say({ raw: c[0] }, "me"); if (c[2]) c[1](); else later(function () { c[1](); });
+  }
   function chips(list) {
     var had = Q.contains(d.activeElement);
     Q.textContent = "";
@@ -245,8 +256,42 @@
   function send(t) {
     flush();
     if (sensitive(t)) return say("For your safety, I left that message out. Please don’t share account, card, routing, or Social Security numbers here.");
+    if (aiBusy) return;
     say({ raw: t }, "me");
-    later(function () { if (lead) leadInput(t); else answer(t); });
+    if (lead) return later(function () { leadInput(t); });
+    live(t);
+  }
+  function userAsk(t) { if (aiBusy) return; flush(); say({ raw: t }, "me"); live(t); }
+
+  /* Live AI. History (messages) goes with every request; the scripted answer runs only if the request fails. */
+  function dots() {
+    var e = node("div", "ai-m ai-typing"); e.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 3; i++) e.appendChild(node("i"));
+    log.appendChild(e); log.scrollTop = log.scrollHeight; return e;
+  }
+  function live(t) {
+    hist.push({ role: "user", content: t });
+    aiBusy = true; Q.textContent = "";
+    var dd = dots(), ctl = w.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: hist.slice(-8), context: (root.classList.contains("engulf") ? "Exit intent takeover. " : "") + d.title }),
+      signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (res) {
+        clearTimeout(timer); dd.remove(); aiBusy = false;
+        var text = String(res && res.reply || "").replace(/\s*[\u2014\u2013]\s*/g, ", ").trim();
+        if (!text) throw new Error("empty");
+        liveOK++; hist.push({ role: "assistant", content: text });
+        say(text.split(/\n+/).map(function (x) { return { raw: x.trim() }; }).filter(function (x) { return x.raw; }));
+        afterLive(t);
+      })
+      .catch(function () { clearTimeout(timer); dd.remove(); aiBusy = false; hist.pop(); answer(t); });
+  }
+  function afterLive(t) {
+    var q = t.toLowerCase();
+    if (/\b(write|note|contact|call|reach|talk|speak|follow up|get in touch)\b/.test(q)) chips([write(""), CALL, ["1031 exchange", exchange], ["Offices & phone", offices]]);
+    else chips([["Order title", order], ["Closing cost estimate", quote], ["1031 exchange", exchange], write(""), CALL]);
   }
   form.addEventListener("submit", function (e) { e.preventDefault(); var t = inp.value.trim(); if (!t) return; inp.value = ""; send(t); });
 
@@ -287,9 +332,11 @@
     b.position = b.top = b.left = b.right = b.width = ""; w.scrollTo({ top: y, behavior: "instant" });
   }
   function engulf() {
-    var again = started;
     root.classList.add("engulf"); EN.hidden = false; open(true);
-    if (again && !lead) { say("Before you go, can I help with your closing?"); home(); }
+    if (!lead) {
+      say(EXIT_LINE); hist.push({ role: "assistant", content: EXIT_LINE });
+      chips([["Order title", order], ["Closing cost estimate", quote], ["1031 exchange", exchange], ["Send earnest money", earnest]]);
+    }
     BACK.focus({ preventScroll: true });
   }
   L.addEventListener("click", function () { if (P.hidden) open(); else close(); });
@@ -310,7 +357,7 @@
   });
   /* Any [data-ask] button on the page opens the concierge, with its question if it has one */
   d.querySelectorAll("[data-ask]").forEach(function (b) {
-    b.addEventListener("click", function () { var t = b.getAttribute("data-ask"); opener = b; if (t && lead) endLead(); open(); if (t) send(t); });
+    b.addEventListener("click", function () { var t = b.getAttribute("data-ask"); opener = b; if (t && lead) endLead(); open(); if (t) userAsk(t); });
   });
 
   /* Teaser: once per visit, after 30 seconds or once 80% of the page is read */
@@ -319,7 +366,7 @@
   TQ.textContent = ICE;
   STARTERS.forEach(function (c) {
     var b = node("button", "ai-c", c[0]); b.type = "button";
-    b.addEventListener("click", function () { open(); if (lead) endLead(); press(c); }); TC.appendChild(b);
+    b.addEventListener("click", function () { open(); if (lead) endLead(); userAsk(c[0]); }); TC.appendChild(b);
   });
   TX.addEventListener("click", function () { hideTease(); ss("vt-ai-closed", "1"); L.focus({ preventScroll: true }); });
   function invite() {
@@ -349,5 +396,6 @@
     if (!fine.matches && deepest >= 0.25 && turnY - y >= w.innerHeight) { turnY = y; fireExit(); }
   }, { passive: true });
 
-  w.VT_AI = { open: open, close: close, engulf: engulf, teaseMs: TEASE };
+  w.VT_AI = { open: open, close: close, engulf: engulf, teaseMs: TEASE, send: userAsk, api: API };
+  w.VetTitleChat = w.VT_AI;
 })();
