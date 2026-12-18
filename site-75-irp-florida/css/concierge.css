@@ -150,3 +150,26 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
 @media (min-width:641px){.ai-p:has(.ai-vid:not([hidden])){height:calc(100vh - 2*clamp(14px,2vw,28px));height:calc(100dvh - 2*clamp(14px,2vw,28px))}}
 .ai-p:has(.ai-vid:not([hidden])) .ai-q{display:none}
 .ai-vid.has-video .ai-vw{visibility:hidden}
+
+/* Live Concierge dock as a slim bottom bar, clear of the hero buttons on desktop and phones */
+.ai-dock{display:flex;align-items:center;gap:18px;width:auto;padding:9px 10px 9px 18px}
+.ai-dock-t{display:none}
+.ai-dock-k{white-space:nowrap;padding-right:18px;border-right:1px solid rgba(200,139,89,.4)}
+.ai-dock-a{display:flex;gap:8px}
+.ai-dock-a button{min-height:46px;padding:0 20px}
+.ai-dock-live{min-width:150px}
+.ai-tease{bottom:calc(100% + 78px)}
+@media (min-width:641px){.hero-ft{right:calc(var(--x) + 560px)}}
+@media (max-width:640px){
+  .ai-dock{left:auto;right:0;width:calc(100vw - 2*clamp(14px,2vw,30px));gap:8px;padding:8px 8px 8px 14px;justify-content:space-between}
+  .ai-dock-k{padding-right:0;border-right:0;font-size:10.5px;letter-spacing:.16em;gap:7px}
+  .ai-dock-a button{min-height:48px;padding:0 14px;font-size:12px;letter-spacing:.12em}
+  .ai-dock-live{min-width:0}
+  .ai-dock-live svg{width:16px;height:16px}
+  .hero-in{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .hero-ft{display:none}
+}
+@media (max-width:360px){.ai-dock-k{font-size:0;gap:0}.ai-dock-k i{width:9px;height:9px}}
+.ai-dock-a button{white-space:nowrap}
+@media (max-width:640px){.ai-dock-a button{padding:0 12px}.ai-dock-live{padding:0 14px}}
+@media (max-width:360px){.ai-dock-k{display:none}}
