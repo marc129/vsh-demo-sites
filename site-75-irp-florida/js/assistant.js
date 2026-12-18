@@ -301,10 +301,8 @@
         .then(function (res) { return { text: res && res.reply, provider: (res && res.provider) || "workers-ai" }; });
     }
     function fallback() { var b = {}; for (var k in body) b[k] = body[k]; b.provider = "workers-ai"; return workersAI(b); }
-    nzAsk(t, body, st).then(function (text) { return { text: text, provider: "nuance" }; }, function () {
-      dropStream(st);
-      return fallback();
-    })
+    body.provider = "workers-ai";
+    (VID.on ? vidAsk(t, st) : workersAI(body).then(function (r) { return r.text; })).then(function (text) { return { text: text, provider: VID.on ? "nuance-video" : "workers-ai" }; })
       .then(function (res) {
         clearTimeout(timer); if (st.dd) { st.dd.remove(); st.dd = null; }
         busy = false;
@@ -312,7 +310,7 @@
         if (!text) throw new Error("empty");
         provider = res.provider; w.IRP_AI_PROVIDER = provider;
         liveOK++; hist.push({ role: "assistant", content: text });
-        if (st.bubble && res.provider === "nuance") finishStream(st, text);
+        if (st.bubble && (res.provider === "nuance" || res.provider === "nuance-video")) finishStream(st, text);
         else say(text.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean));
         afterLive(t);
       })
@@ -466,15 +464,178 @@
     }).then(function (text) { armIdle(); return text; });
   }
   ["pointerenter", "focus", "touchstart"].forEach(function (evn) { L.addEventListener(evn, preloadLK, { passive: true }); });
-  inp.addEventListener("focus", function () { preloadLK(); nzPrewarm(); });
-  w.addEventListener("pagehide", nzClose);
-  w.addEventListener("beforeunload", nzClose);
-  d.addEventListener("visibilitychange", function () { if (d.visibilityState === "hidden") nzClose(); });
+  inp.addEventListener("focus", preloadLK);
+  w.addEventListener("pagehide", function () { vidStop("unload"); nzClose(); });
+  w.addEventListener("beforeunload", function () { vidStop("unload"); nzClose(); });
+  d.addEventListener("visibilitychange", function () { if (d.visibilityState === "hidden") { vidStop("hidden"); nzClose(); } });
   function afterLive(t) {
     var q = t.toLowerCase(), extra = [];
     if (/\b(worth|valu\w*|sell|selling|list my)\b/.test(q)) extra.push(["Request a valuation", function () { startLead("Selling a home", "I would like a free home valuation."); }]);
     if (/\b(listings?|for sale|homes?|houses?|condos?)\b/.test(q)) extra.push(["Search live listings", F.links.search]);
     offer("", extra.concat([["Looking to buy", buying], ["Thinking of selling", selling]]));
+  }
+
+  /* ---- Live video concierge (Nuance Live, voice and video) ----
+     Text chat stays on Cloudflare Workers AI. Nuance starts only when the visitor presses Talk Live. The Worker opens
+     the Nuance conversation (the API key stays on the Worker); the page joins the LiveKit room, shows the persona's
+     video and plays its voice, and turns on the visitor's microphone when allowed (otherwise a silent track keeps the
+     session going and questions can be typed). The room disconnects and POST /end runs on End, returning to text,
+     closing the panel, hiding the tab, leaving the page, or after 90 s idle. */
+  var VID = { on: false, starting: false, micOn: false, micReal: false, stage: null, video: null, audio: null, cap: null, micBtn: null, liveBtn: null, idle: null, pending: null };
+  var VID_IDLE = 90000;
+  var BUSY_NOTE = "Live video concierge is with another client right now. You can keep chatting by text below.";
+  function vidBuild() {
+    if (VID.stage) return;
+    var hd = P.querySelector(".ai-hd");
+    var lb = node("button", "ai-live", "Talk Live"); lb.type = "button"; lb.id = "ai-live";
+    lb.setAttribute("aria-pressed", "false");
+    hd.insertBefore(lb, X); VID.liveBtn = lb;
+    lb.addEventListener("mouseenter", preloadLK); lb.addEventListener("focus", preloadLK);
+    lb.addEventListener("click", function () { if (VID.on || VID.starting) vidStop("text"); else vidStart(); });
+
+    var st = node("div", "ai-vid"); st.id = "ai-vid"; st.hidden = true;
+    var frame = node("div", "ai-vf");
+    var v = d.createElement("video"); v.autoplay = true; v.playsInline = true; v.muted = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", "Live video concierge");
+    var wait = node("p", "ai-vw", "Connecting you to the live concierge");
+    var badge = node("p", "ai-vl"); badge.appendChild(node("i")); badge.appendChild(d.createTextNode("Live"));
+    frame.appendChild(v); frame.appendChild(wait); frame.appendChild(badge);
+    var au = d.createElement("audio"); au.autoplay = true; au.setAttribute("playsinline", ""); au.hidden = true;
+    var cap = node("p", "ai-vc"); cap.setAttribute("aria-live", "polite");
+    var bar = node("div", "ai-vb");
+    var mic = node("button", "ai-vm", "Mute mic"); mic.type = "button"; mic.id = "ai-vmic";
+    var end = node("button", "ai-ve", "End live session"); end.type = "button"; end.id = "ai-vend";
+    bar.appendChild(mic); bar.appendChild(end);
+    st.appendChild(frame); st.appendChild(au); st.appendChild(cap); st.appendChild(bar);
+    P.insertBefore(st, log);
+    mic.addEventListener("click", vidMic);
+    end.addEventListener("click", function () { vidStop("text"); });
+    VID.stage = st; VID.video = v; VID.audio = au; VID.cap = cap; VID.micBtn = mic; VID.wait = wait;
+  }
+  function vidNote(text) {
+    var old = log.querySelector(".ai-vn"); if (old) old.remove();
+    var n = node("p", "ai-vn", text); log.appendChild(n); log.scrollTop = log.scrollHeight;
+  }
+  function vidArmIdle() { clearTimeout(VID.idle); VID.idle = setTimeout(function () { if (busy) vidArmIdle(); else vidStop("idle"); }, VID_IDLE); }
+  function vidCaption(text) { if (VID.cap) VID.cap.textContent = String(text || "").replace(/\s*[\u2014\u2013]\s*/g, ", ").trim(); }
+  function vidMicLabel() {
+    var b = VID.micBtn; if (!b) return;
+    if (!VID.micReal) { b.textContent = "Mic unavailable"; b.disabled = true; return; }
+    b.disabled = false; b.textContent = VID.micOn ? "Mute mic" : "Unmute mic"; b.setAttribute("aria-pressed", String(!VID.micOn));
+  }
+  function vidMic() {
+    var z = NZ; if (!z || !VID.micReal) return;
+    var want = !VID.micOn;
+    z.room.localParticipant.setMicrophoneEnabled(want).then(function () { VID.micOn = want; vidMicLabel(); }, function () {});
+    vidArmIdle();
+  }
+  function vidSilent(z) {
+    var ctx = new (w.AudioContext || w.webkitAudioContext)();
+    var dst = ctx.createMediaStreamDestination(), g = ctx.createGain(), o = ctx.createOscillator();
+    g.gain.value = 0; o.connect(g); g.connect(dst); o.start();
+    var go = function () { return z.room.localParticipant.publishTrack(dst.stream.getAudioTracks()[0], { source: "microphone" }); };
+    return ctx.state === "suspended" ? ctx.resume().then(go, go) : go();
+  }
+  function vidConnect(sess) {
+    return livekit().catch(function (e) { endConv(sess.conversation_id); throw e; }).then(function (lk) {
+      var z = { room: new lk.Room(), conv: sess.conversation_id, started: false, closed: false, turn: null, video: true, spoken: "", capDone: 0 };
+      var dec = new TextDecoder(); z.enc = new TextEncoder();
+      z.send = function (e) { return z.room.localParticipant.publishData(z.enc.encode(JSON.stringify(e)), { reliable: true, topic: "nuance_live" }); };
+      z.room.on(lk.RoomEvent.TrackSubscribed, function (track) {
+        if (track.kind === lk.Track.Kind.Video) { track.attach(VID.video); VID.video.play().catch(function () {}); VID.stage.classList.add("has-video"); }
+        else if (track.kind === lk.Track.Kind.Audio) { track.attach(VID.audio); VID.audio.play().catch(function () {}); z.hasAudio = true; }
+      });
+      z.room.on(lk.RoomEvent.DataReceived, function (payload, p, k, topic) {
+        var ev; try { ev = JSON.parse(dec.decode(payload)); } catch (e) { return; }
+        if (topic === "clock-sync") {
+          if (ev.type === "clock_sync_ping") z.room.localParticipant.publishData(z.enc.encode(JSON.stringify({ type: "clock_sync_pong", seq: ev.seq, t0: ev.t0, t1: Date.now() / 1000, t2: Date.now() / 1000 })), { reliable: true, topic: topic });
+          return;
+        }
+        if (ev.type === "session.started") { z.started = true; return; }
+        if (ev.type === "session.closed") { z.closed = true; if (NZ === z) { vidStop("closed"); } if (z.turn) z.turn.fail(new Error("closed")); return; }
+        if (ev.type === "session.output_transcript.delta") {
+          vidArmIdle();
+          var tu = z.turn;
+          if (tu) { tu.reply += ev.delta; tu.last = Date.now(); vidCaption(tu.reply); if (tu.reply.trim()) tu.show(tu.reply); tu.check(); }
+          else {
+            if (z.capDone && Date.now() - z.capDone > 900) { z.spoken = ""; z.capDone = 0; }
+            z.spoken += ev.delta; vidCaption(z.spoken);
+          }
+        } else if (ev.type === "session.output_audio.done") {
+          var t2 = z.turn;
+          if (t2) { t2.audioDone++; t2.last = Date.now(); t2.check(); } else z.capDone = Date.now();
+        }
+      });
+      z.room.on(lk.RoomEvent.Disconnected, function () { z.closed = true; if (NZ === z) vidStop("closed"); });
+      return z.room.connect(sess.livekit_url, sess.room_token).then(function () {
+        return z.room.localParticipant.setMicrophoneEnabled(true).then(function (pub) {
+          if (pub && pub.track) { VID.micReal = true; VID.micOn = true; return; }
+          throw new Error("no mic");
+        }, function () { VID.micReal = false; VID.micOn = false; return vidSilent(z); });
+      }).then(function () {
+        return new Promise(function (resolve, reject) {
+          var t0 = Date.now(), iv = setInterval(function () {
+            if (z.started) { clearInterval(iv); resolve(z); }
+            else if (z.closed || Date.now() - t0 > 25000) { clearInterval(iv); reject(new Error("not started")); }
+          }, 60);
+        });
+      }).then(function () { return z; }, function (e) { try { z.room.disconnect(); } catch (x) {} endConv(z.conv); throw e; });
+    });
+  }
+  function vidStart() {
+    if (VID.on || VID.starting || lead) return;
+    vidBuild(); VID.starting = true;
+    var old = log.querySelector(".ai-vn"); if (old) old.remove();
+    VID.stage.hidden = false; VID.stage.classList.remove("has-video"); VID.stage.classList.add("connecting");
+    vidCaption(""); VID.liveBtn.textContent = "Text chat"; VID.liveBtn.setAttribute("aria-pressed", "true");
+    preloadLK();
+    var body = JSON.stringify({ mode: "video", messages: hist.filter(function (m) { return m.role === "user" || m.role === "assistant"; }).slice(-8), context: chatCtx() });
+    var pending = fetch(WARM, { method: "POST", headers: { "Content-Type": "application/json" }, body: body })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (s) {
+        if (!s || s.provider !== "nuance" || !s.livekit_url) throw new Error("unavailable");
+        if (!VID.starting) { endConv(s.conversation_id); throw new Error("cancelled"); }
+        VID.conv = s.conversation_id;
+        return vidConnect(s);
+      });
+    VID.pending = pending;
+    pending.then(function (z) {
+      if (!VID.starting) { try { z.room.disconnect(); } catch (e) {} endConv(z.conv); return; }
+      NZ = z; VID.on = true; VID.starting = false; VID.conv = null;
+      VID.stage.classList.remove("connecting"); vidMicLabel(); vidArmIdle();
+      w.IRP_VIDEO_LIVE = true;
+    }, function (e) {
+      if (!VID.starting) return;
+      VID.starting = false; VID.conv = null;
+      VID.stage.hidden = true; VID.liveBtn.textContent = "Talk Live"; VID.liveBtn.setAttribute("aria-pressed", "false");
+      if (!e || e.message !== "cancelled") vidNote(BUSY_NOTE);
+    });
+  }
+  function vidStop(why) {
+    clearTimeout(VID.idle);
+    var wasStarting = VID.starting;
+    VID.starting = false;
+    if (wasStarting && VID.conv) { endConv(VID.conv); VID.conv = null; }
+    var z = NZ;
+    if (z && z.video) { NZ = null; z.closed = true; if (z.turn) z.turn.fail(new Error("closed")); try { z.room.disconnect(); } catch (e) {} endConv(z.conv); }
+    var wasOn = VID.on; VID.on = false; w.IRP_VIDEO_LIVE = false;
+    if (VID.stage) {
+      VID.stage.hidden = true; VID.stage.classList.remove("has-video", "connecting");
+      try { VID.video.srcObject = null; VID.audio.srcObject = null; } catch (e) {}
+    }
+    if (VID.liveBtn) { VID.liveBtn.textContent = "Talk Live"; VID.liveBtn.setAttribute("aria-pressed", "false"); }
+    if (why === "idle" && wasOn) vidNote("The live session ended after a quiet moment. Press Talk Live to start again, or keep chatting by text.");
+    if (why === "closed" && wasOn) vidNote("The live session has ended. You can keep chatting by text below.");
+  }
+  /* Typed question while the avatar is live: the persona answers aloud, captions and the bubble stream together. */
+  function vidAsk(t, st) {
+    var z = NZ;
+    if (!VID.on || !z || z.closed) return Promise.reject(new Error("not live"));
+    vidArmIdle();
+    st.show = true;
+    return nzTurn(z, t, st).then(function (text) { vidArmIdle(); vidCaption(text); return text; }, function (e) {
+      if (e && e.partial) return e.partial;
+      throw e;
+    });
   }
 
   /* ---- Opening and closing ---- */
@@ -491,10 +652,10 @@
     P.hidden = false; fit(); L.setAttribute("aria-expanded", "true"); root.classList.add("on"); hideTease(); seen();
     if (!started) { started = true; say(ICE); icebreak(); } else settle();
     if (auto !== true) inp.focus();
-    preloadLK(); nzPrewarm();
+    preloadLK();
   }
   function close() {
-    nzClose();
+    vidStop("close"); nzClose();
     P.hidden = true; L.setAttribute("aria-expanded", "false"); root.classList.remove("on", "engulf"); fit(); EN.hidden = true; remember(); L.focus();
   }
   /* Body scroll lock that also holds on iOS, and a panel height that follows the soft keyboard */
@@ -574,4 +735,5 @@
   });
   w.IRP_AI = { open: open, close: close, engulf: engulf, send: userAsk, api: API };
   w.IRPChat = w.IRP_AI;
+  vidBuild();
 })();
