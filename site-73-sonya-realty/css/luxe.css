@@ -402,3 +402,9 @@ html.ai-lock,html.ai-lock body{overflow:hidden;overscroll-behavior:none}
  .praise-who{font-size:11px;letter-spacing:.24em;line-height:1.35;text-align:center}
  .praise-rel{font-size:16px}
 }
+
+/* Equal Housing Opportunity mark in the footer colophon */
+.ft-eho{display:flex;align-items:center;justify-content:center;gap:11px;max-width:920px;margin:40px auto 0;padding-top:26px;border-top:1px solid var(--hl);color:var(--ink);font:500 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase}
+.ft-eho svg{display:block;flex:none;width:19px;height:19px;color:#9a7b45}
+.ft-eho + .foot-legal{margin-top:14px}
+@media (max-width:640px){.ft-eho{margin-top:32px;gap:9px;font-size:10px;letter-spacing:.18em}}
